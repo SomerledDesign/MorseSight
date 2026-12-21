@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MorseSight</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <div id="app" class="rig">
+      <header class="rail rail-top">
+        <div class="brand">
+          <span class="brand-mark">MS</span>
+          <div>
+            <div class="brand-name">MORSESIGHT</div>
+            <div class="brand-sub">CW OPTICAL TRAINER · PHASE 0</div>
+          </div>
+        </div>
+        <div class="telemetry" id="telemetry">20 WPM · 700 Hz · CW ONLY</div>
+        <div class="rail-controls">
+          <label class="field">
+            <span>SPEED</span>
+            <select id="speed-select"></select>
+          </label>
+          <button id="mode-toggle" class="toggle" type="button">CW ONLY</button>
+          <button id="media-btn" class="ghost" type="button">MEDIA ROOT</button>
+        </div>
+      </header>
+
+      <main class="deck">
+        <aside class="panel rack-panel">
+          <div class="panel-head">
+            <span>CHARACTER RACK</span>
+            <span id="rack-count" class="dim">44 KEYS</span>
+          </div>
+          <div class="rack-tools">
+            <button id="rack-all" type="button">ALL</button>
+            <button id="rack-none" type="button">NONE</button>
+            <span class="hint">KEY PLAY · SHIFT ARM · RIGHT HARD</span>
+          </div>
+          <div id="rack" class="rack" role="grid" aria-label="44 character rack"></div>
+        </aside>
+
+        <section class="stage-wrap">
+          <div class="stage-bezel">
+            <div class="stage" id="stage">
+              <video id="clip" playsinline preload="auto"></video>
+              <div id="stage-idle" class="stage-idle">
+                <div class="idle-glyph">·−</div>
+                <div class="idle-copy">NO CARRIER</div>
+              </div>
+              <div id="stage-miss" class="stage-miss hidden"></div>
+            </div>
+            <div class="meter" id="meter" aria-hidden="true"></div>
+          </div>
+          <div class="stage-readout">
+            <div>
+              <span class="k">NOW</span>
+              <span id="now-symbol" class="v">—</span>
+            </div>
+            <div>
+              <span class="k">CODE</span>
+              <span id="now-code" class="v mono"> </span>
+            </div>
+            <div>
+              <span class="k">CLIP</span>
+              <span id="now-clip" class="v dim">STANDBY</span>
+            </div>
+            <div>
+              <span class="k">QUEUE</span>
+              <span id="now-queue" class="v">0 / 0</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel queue-panel">
+          <div class="panel-head">
+            <span>QUEUE WINDOW</span>
+            <span id="skip-note" class="dim"></span>
+          </div>
+          <div class="queue-tools">
+            <button id="load-txt" type="button">LOAD TXT</button>
+            <button id="generate" type="button" class="amber">GENERATE GROUP</button>
+          </div>
+          <div class="group-opts">
+            <label>GROUPS <input id="group-count" type="number" min="1" max="24" value="5" /></label>
+            <label>SIZE <input id="group-size" type="number" min="1" max="12" value="5" /></label>
+          </div>
+          <textarea id="queue-input" spellcheck="false" placeholder="Type, paste, drop a .txt, or generate groups. Prosigns: &lt;BT&gt; &lt;AR&gt; &lt;AS&gt; &lt;HH&gt;"></textarea>
+          <div id="queue-view" class="queue-view" aria-live="polite"></div>
+          <label class="check">
+            <input id="highlight-toggle" type="checkbox" checked />
+            <span>INITIAL HIGHLIGHT</span>
+          </label>
+        </aside>
+      </main>
+
+      <footer class="rail rail-bottom">
+        <div class="transport">
+          <button id="play-btn" class="amber" type="button">SPACE PLAY</button>
+          <button id="replay-btn" type="button">R REPLAY</button>
+          <button id="stop-btn" type="button">STOP</button>
+        </div>
+        <label class="gap">
+          <span>WRITE GAP</span>
+          <input id="gap-slider" type="range" min="0" max="2000" step="10" value="450" />
+          <span id="gap-readout" class="mono">450 ms</span>
+        </label>
+        <div class="status-line">
+          <span id="media-status" class="dim">DEMO PACK</span>
+          <span class="keys">SPACE START/PAUSE · R REPLAY · L LUKA · TAB FOCUS</span>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

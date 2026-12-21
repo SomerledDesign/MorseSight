@@ -1,0 +1,233 @@
+mod filename;
+mod generator;
+mod media;
+mod settings;
+mod tokenizer;
+
+use filename::{canonical_symbol, BASE_SYMBOLS};
+use generator::generate_groups;
+use media::{resolve_clip, scan_media_root, MediaScan, ResolvedClip};
+use rand::rngs::StdRng;
+use rand::SeedableRng;
+use settings::{load_settings, save_settings, Settings};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::{AppHandle, Manager, State};
+use tokenizer::{tokenize, TokenizeResult};
+
+struct AppState {
+    settings: Mutex<Settings>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Bootstrap {
+    settings: Settings,
+    scan: MediaScan,
+    base_symbols: Vec<String>,
+}
+
+#[tauri::command]
+fn bootstrap(app: AppHandle, state: State<AppState>) -> Result<Bootstrap, String> {
+    let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    let scan = current_scan(&app, &settings)?;
+    Ok(Bootstrap {
+        settings,
+        scan,
+        base_symbols: BASE_SYMBOLS.iter().map(|s| (*s).to_string()).collect(),
+    })
+}
+
+#[tauri::command]
+fn get_settings(state: State<AppState>) -> Result<Settings, String> {
+    Ok(state.settings.lock().map_err(|e| e.to_string())?.clone())
+}
+
+#[tauri::command]
+fn save_operator_settings(
+    app: AppHandle,
+    state: State<AppState>,
+    mut settings: Settings,
+) -> Result<Settings, String> {
+    settings.sanitize();
+    persist(&app, &settings)?;
+    *state.settings.lock().map_err(|e| e.to_string())? = settings.clone();
+    Ok(settings)
+}
+
+#[tauri::command]
+fn set_media_root(
+    app: AppHandle,
+    state: State<AppState>,
+    path: String,
+) -> Result<MediaScan, String> {
+    let root = PathBuf::from(&path);
+    if !root.is_dir() {
+        return Err(format!("Media root is not a folder: {path}"));
+    }
+    allow_media_path(&app, &root)?;
+
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.media_root = Some(path);
+    settings.sanitize();
+    persist(&app, &settings)?;
+    current_scan(&app, &settings)
+}
+
+#[tauri::command]
+fn clear_media_root(app: AppHandle, state: State<AppState>) -> Result<MediaScan, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.media_root = None;
+    persist(&app, &settings)?;
+    current_scan(&app, &settings)
+}
+
+#[tauri::command]
+fn scan_media(app: AppHandle, state: State<AppState>) -> Result<MediaScan, String> {
+    let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    current_scan(&app, &settings)
+}
+
+#[tauri::command]
+fn resolve_clip_path(
+    app: AppHandle,
+    state: State<AppState>,
+    symbol: String,
+    speed: String,
+    flash: bool,
+) -> Result<ResolvedClip, String> {
+    let canonical = canonical_symbol(&symbol).ok_or_else(|| format!("Unknown symbol '{symbol}'"))?;
+    let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    let (root, _) = media_root_for(&app, &settings)?;
+    resolve_clip(&root, &speed, &canonical, flash)
+}
+
+#[tauri::command]
+fn tokenize_text(text: String) -> TokenizeResult {
+    tokenize(&text)
+}
+
+#[tauri::command]
+fn generate_group(
+    active: Vec<String>,
+    trouble: Vec<String>,
+    group_count: u32,
+    group_size: u32,
+) -> Result<String, String> {
+    let mut rng = StdRng::from_entropy();
+    generate_groups(
+        &active,
+        &trouble,
+        group_count as usize,
+        group_size as usize,
+        &mut rng,
+    )
+}
+
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    let file = PathBuf::from(&path);
+    if !file.is_file() {
+        return Err(format!("Not a file: {path}"));
+    }
+    let ext = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "txt" && ext != "text" {
+        return Err("Only .txt practice files can be loaded.".into());
+    }
+    fs::read_to_string(&file).map_err(|e| e.to_string())
+}
+
+fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| e.to_string())?;
+    save_settings(&dir, settings)
+}
+
+fn current_scan(app: &AppHandle, settings: &Settings) -> Result<MediaScan, String> {
+    let (root, using_demo) = media_root_for(app, settings)?;
+    allow_media_path(app, &root)?;
+    Ok(scan_media_root(&root, using_demo))
+}
+
+fn media_root_for(app: &AppHandle, settings: &Settings) -> Result<(PathBuf, bool), String> {
+    if let Some(root) = settings.media_root.as_ref() {
+        let path = PathBuf::from(root);
+        if path.is_dir() {
+            return Ok((path, false));
+        }
+    }
+    Ok((demo_media_dir(app)?, true))
+}
+
+fn demo_media_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        let bundled = resource_dir.join("demo-media");
+        if bundled.is_dir() {
+            return Ok(bundled);
+        }
+        let nested = resource_dir.join("resources").join("demo-media");
+        if nested.is_dir() {
+            return Ok(nested);
+        }
+    }
+
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("demo-media");
+    if manifest.is_dir() {
+        return Ok(manifest);
+    }
+
+    Err("Demo media pack is missing.".into())
+}
+
+fn allow_media_path(app: &AppHandle, path: &Path) -> Result<(), String> {
+    app.asset_protocol_scope()
+        .allow_directory(path, true)
+        .map_err(|e| e.to_string())
+}
+
+fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_config_dir().map_err(|e| e.to_string())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let dir = config_dir(app.handle()).map_err(std::io::Error::other)?;
+            let settings = load_settings(&dir);
+            if let Ok((root, _)) = media_root_for(app.handle(), &settings) {
+                let _ = allow_media_path(app.handle(), &root);
+            }
+            if let Ok(demo) = demo_media_dir(app.handle()) {
+                let _ = allow_media_path(app.handle(), &demo);
+            }
+            app.manage(AppState {
+                settings: Mutex::new(settings),
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            bootstrap,
+            get_settings,
+            save_operator_settings,
+            set_media_root,
+            clear_media_root,
+            scan_media,
+            resolve_clip_path,
+            tokenize_text,
+            generate_group,
+            read_text_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running MorseSight");
+}
