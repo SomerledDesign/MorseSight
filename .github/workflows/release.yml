@@ -2,6 +2,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional release tag to publish (for example v0.1.0-alpha.2). Leave empty to build installers only.
+        required: false
+        type: string
   push:
     tags:
       - "v*"
@@ -54,7 +59,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag != '')
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -67,11 +72,11 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          PRERELEASE: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          PRERELEASE: ${{ contains(github.event.inputs.tag || github.ref_name, '-alpha') || contains(github.event.inputs.tag || github.ref_name, '-beta') || contains(github.event.inputs.tag || github.ref_name, '-rc') }}
         run: |
-          shopt -s nullglob
-          files=(installers/*)
+          mapfile -t files < <(find installers -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' \) | sort)
           if [ ${#files[@]} -eq 0 ]; then
             echo "No installers found to publish."
             exit 1
