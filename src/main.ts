@@ -153,8 +153,8 @@ function renderTelemetry() {
 
 function renderMediaStatus() {
   const pack = currentPack();
-  const source = scan.usingDemo ? "DEMO PACK" : scan.mediaRoot;
-  const flash = pack?.flashAvailable ? "FLASH READY" : "NO FLASH";
+  const source = scan.usingDemo ? "DEMO PACK" : scan.usingBundled ? "BUNDLED PACK" : scan.mediaRoot;
+  const flash = pack?.flashAvailable ? `${pack.flashSymbols.length} FLASH` : "NO FLASH";
   const count = pack ? `${pack.cwSymbols.length} CW` : "NO CLIPS";
   mediaStatus.textContent = `${source} · ${settings.speed.toUpperCase()} · ${count} · ${flash}`;
 }

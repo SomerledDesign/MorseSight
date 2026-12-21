@@ -10,7 +10,7 @@ mod tutorials;
 use filename::{canonical_symbol, BASE_SYMBOLS};
 use generator::generate_groups;
 use lesson::{parse_lesson, LessonParse};
-use media::{resolve_clip, scan_media_root, MediaScan, ResolvedClip};
+use media::{find_bundled_media, resolve_clip, scan_media_root_with_source, MediaScan, ResolvedClip};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 use settings::{load_settings, save_settings, Settings};
@@ -115,7 +115,7 @@ fn resolve_clip_path(
 ) -> Result<ResolvedClip, String> {
     let canonical = canonical_symbol(&symbol).ok_or_else(|| format!("Unknown symbol '{symbol}'"))?;
     let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
-    let (root, _) = media_root_for(&app, &settings)?;
+    let (root, _, _) = media_root_for(&app, &settings)?;
     resolve_clip(&root, &speed, &canonical, flash)
 }
 
@@ -213,19 +213,29 @@ fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String> {
 }
 
 fn current_scan(app: &AppHandle, settings: &Settings) -> Result<MediaScan, String> {
-    let (root, using_demo) = media_root_for(app, settings)?;
+    let (root, using_demo, using_bundled) = media_root_for(app, settings)?;
     allow_media_path(app, &root)?;
-    Ok(scan_media_root(&root, using_demo))
+    Ok(scan_media_root_with_source(&root, using_demo, using_bundled))
 }
 
-fn media_root_for(app: &AppHandle, settings: &Settings) -> Result<(PathBuf, bool), String> {
+fn media_root_for(app: &AppHandle, settings: &Settings) -> Result<(PathBuf, bool, bool), String> {
     if let Some(root) = settings.media_root.as_ref() {
         let path = PathBuf::from(root);
         if path.is_dir() {
-            return Ok((path, false));
+            return Ok((path, false, false));
         }
     }
-    Ok((demo_media_dir(app)?, true))
+    if let Some(bundled) = bundled_media_dir(app) {
+        return Ok((bundled, false, true));
+    }
+    Ok((demo_media_dir(app)?, true, false))
+}
+
+fn bundled_media_dir(app: &AppHandle) -> Option<PathBuf> {
+    find_bundled_media(
+        app.path().resource_dir().ok(),
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+    )
 }
 
 fn current_tutorials(app: &AppHandle, settings: &Settings) -> Result<Vec<TutorialInfo>, String> {
@@ -233,10 +243,9 @@ fn current_tutorials(app: &AppHandle, settings: &Settings) -> Result<Vec<Tutoria
         app.path().resource_dir().ok(),
         Path::new(env!("CARGO_MANIFEST_DIR")),
     );
-    let media_root = settings
-        .media_root
-        .as_ref()
-        .map(PathBuf::from)
+    let media_root = media_root_for(app, settings)
+        .ok()
+        .map(|(root, _, _)| root)
         .filter(|path| path.is_dir());
     Ok(list_tutorials(&bundled, media_root.as_deref()))
 }
@@ -280,8 +289,14 @@ pub fn run() {
         .setup(|app| {
             let dir = config_dir(app.handle()).map_err(std::io::Error::other)?;
             let settings = load_settings(&dir);
-            if let Ok((root, _)) = media_root_for(app.handle(), &settings) {
+            if let Ok(resource_dir) = app.path().resource_dir() {
+                let _ = allow_media_path(app.handle(), &resource_dir);
+            }
+            if let Ok((root, _, _)) = media_root_for(app.handle(), &settings) {
                 let _ = allow_media_path(app.handle(), &root);
+            }
+            if let Some(bundled) = bundled_media_dir(app.handle()) {
+                let _ = allow_media_path(app.handle(), &bundled);
             }
             if let Ok(demo) = demo_media_dir(app.handle()) {
                 let _ = allow_media_path(app.handle(), &demo);

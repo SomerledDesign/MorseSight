@@ -67,6 +67,7 @@ export interface SpeedPack {
 export interface MediaScan {
   mediaRoot: string;
   usingDemo: boolean;
+  usingBundled: boolean;
   speeds: SpeedPack[];
 }
 

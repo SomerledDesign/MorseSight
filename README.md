@@ -18,7 +18,9 @@ This is a native **Tauri v2 + Rust** application with a Vite + TypeScript fronte
 
 ## Media folder convention
 
-Point **MEDIA ROOT** at the folder that contains the speed packs:
+The Windows and macOS beta builds ship with the full 20 WPM pack already inside the app: 49 CW clips and 44 Luka flash clips. Leave **MEDIA ROOT** unset and MorseSight loads that bundled pack automatically.
+
+Power users can still point **MEDIA ROOT** at a custom folder that contains the speed packs:
 
 ```text
 MorseSight/
@@ -52,10 +54,9 @@ Filename mapping:
 
 CW-only packs may also include `KN`, `SK`, `BK`, `KA`, and `SOS`. Flash / Luka packs cover the 44 base characters.
 
-If no media root is selected, MorseSight falls back to the bundled demo pack, which contains only the two tiny `A` sample clips:
+The bundled pack lives at `src-tauri/resources/media/20wpm/`. If that pack is missing, MorseSight falls back to the tiny demo clips for `A`.
 
-- `src-tauri/resources/demo-media/20wpm/morse_A.mp4` — CW only
-- `src-tauri/resources/demo-media/20wpm/flash/morse_A.mp4` — Luka CW + voice
+Custom lessons still load from `<media_root>/tutorials/` when a media root is selected.
 
 ## macOS requirements
 
@@ -92,6 +93,15 @@ npm run tauri build
 ```
 
 The `.app` / `.dmg` artifacts are written under `src-tauri/target/release/bundle/`.
+
+## Windows and macOS beta installers
+
+GitHub Actions builds the installers from `.github/workflows/release.yml` in [SomerledDesign/MorseSight](https://github.com/SomerledDesign/MorseSight):
+
+- Run the **Release** workflow manually (`workflow_dispatch`) to download the Windows `setup.exe` / `.msi` and the macOS `.dmg` from the Actions artifacts.
+- Push a `v*` tag to publish a GitHub Release with those installers. Tags containing `-alpha`, `-beta`, or `-rc`, such as `v0.1.0-alpha.1`, are marked as prereleases.
+
+Windows builds produce an NSIS `setup.exe` and an `.msi`. macOS builds produce a `.dmg`. The 20 WPM base and Luka flash clips are bundled inside the app. On Windows, if SmartScreen appears, click **More info**, then **Run anyway**.
 
 ## Frontend and Rust checks
 
@@ -152,6 +162,7 @@ KMK MKM
 ```text
 src/                 Vite + TypeScript operator UI
 src-tauri/           Rust backend, media commands, and Tauri config
+src-tauri/resources/media/        Bundled 20 WPM CW and Luka flash pack
 src-tauri/resources/demo-media/   Tiny fallback clips for A
 tutorials/           Starter Koch lesson .txt files
 ```

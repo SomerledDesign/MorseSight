@@ -21,6 +21,7 @@ pub struct SpeedPack {
 pub struct MediaScan {
     pub media_root: String,
     pub using_demo: bool,
+    pub using_bundled: bool,
     pub speeds: Vec<SpeedPack>,
 }
 
@@ -36,13 +37,44 @@ pub struct ResolvedClip {
     pub fallback: bool,
 }
 
-pub fn scan_media_root(root: &Path, using_demo: bool) -> MediaScan {
+pub fn scan_media_root_with_source(root: &Path, using_demo: bool, using_bundled: bool) -> MediaScan {
     let mut speeds = discover_speeds(root);
     speeds.sort_by_key(|pack| pack.wpm);
     MediaScan {
-        media_root: root.to_string_lossy().into_owned(),
+        media_root: frontend_path(root),
         using_demo,
+        using_bundled,
         speeds,
+    }
+}
+
+/// Locate the bundled 20 WPM pack inside Tauri resources, with a dev fallback.
+pub fn find_bundled_media(resource_dir: Option<PathBuf>, manifest_dir: &Path) -> Option<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(resource_dir) = resource_dir {
+        candidates.push(resource_dir.join("media"));
+        candidates.push(resource_dir.join("resources").join("media"));
+    }
+    candidates.push(manifest_dir.join("resources").join("media"));
+    candidates
+        .into_iter()
+        .find(|path| path.join("20wpm").is_dir())
+}
+
+/// Path string safe for Tauri's asset protocol and `convertFileSrc`.
+/// Windows `canonicalize()` prefixes paths with `\\?\`, which breaks asset URLs.
+pub fn frontend_path(path: &Path) -> String {
+    let resolved = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    strip_verbatim_prefix(&resolved.to_string_lossy())
+}
+
+pub fn strip_verbatim_prefix(path: &str) -> String {
+    if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = path.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        path.to_string()
     }
 }
 
@@ -88,7 +120,7 @@ pub fn resolve_clip(
             return Ok(ResolvedClip {
                 symbol: symbol.to_string(),
                 filename,
-                path: flash_path.to_string_lossy().into_owned(),
+                path: frontend_path(&flash_path),
                 exists: true,
                 flash_requested,
                 flash_used: true,
@@ -102,7 +134,7 @@ pub fn resolve_clip(
     Ok(ResolvedClip {
         symbol: symbol.to_string(),
         filename,
-        path: cw_path.to_string_lossy().into_owned(),
+        path: frontend_path(&cw_path),
         exists,
         flash_requested,
         flash_used: false,
@@ -135,7 +167,7 @@ fn scan_speed_pack(path: &Path, id: &str, wpm: u32) -> SpeedPack {
     SpeedPack {
         id: id.to_string(),
         wpm,
-        path: path.to_string_lossy().into_owned(),
+        path: frontend_path(path),
         flash_available,
         cw_symbols,
         flash_symbols,
@@ -208,7 +240,7 @@ mod tests {
         File::create(flash.join("morse_A.mp4")).unwrap();
         File::create(dir.path().join("notes.txt")).unwrap();
 
-        let scan = scan_media_root(dir.path(), false);
+        let scan = scan_media_root_with_source(dir.path(), false, false);
         assert_eq!(scan.speeds.len(), 1);
         assert_eq!(scan.speeds[0].id, "20wpm");
         assert!(scan.speeds[0].flash_available);
@@ -229,5 +261,65 @@ mod tests {
         assert!(clip.fallback);
         assert!(!clip.flash_used);
         assert!(clip.path.ends_with("morse_B.mp4"));
+        assert!(!clip.path.contains(r"\\?\"));
+    }
+
+    #[test]
+    fn strips_windows_verbatim_prefixes() {
+        assert_eq!(
+            strip_verbatim_prefix(r"\\?\C:\Program Files\MorseSight\media\20wpm\morse_A.mp4"),
+            r"C:\Program Files\MorseSight\media\20wpm\morse_A.mp4"
+        );
+        assert_eq!(
+            strip_verbatim_prefix(r"\\?\UNC\server\share\media\morse_A.mp4"),
+            r"\\server\share\media\morse_A.mp4"
+        );
+        assert_eq!(
+            strip_verbatim_prefix("/tmp/media/20wpm/morse_A.mp4"),
+            "/tmp/media/20wpm/morse_A.mp4"
+        );
+    }
+
+    #[test]
+    fn bundled_20wpm_pack_resolves_49_cw_and_44_flash_clips() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("media");
+        let found = find_bundled_media(None, Path::new(env!("CARGO_MANIFEST_DIR")))
+            .expect("bundled media pack missing");
+        assert_eq!(found, root);
+
+        let scan = scan_media_root_with_source(&root, false, true);
+        assert!(scan.using_bundled);
+        let pack = scan
+            .speeds
+            .iter()
+            .find(|pack| pack.id == "20wpm")
+            .expect("20wpm pack missing");
+        assert_eq!(pack.cw_symbols.len(), 49, "expected 49 base CW clips");
+        assert_eq!(pack.flash_symbols.len(), 44, "expected 44 Luka flash clips");
+        assert!(pack.flash_available);
+
+        for symbol in &pack.cw_symbols {
+            let clip = resolve_clip(&root, "20wpm", symbol, false).expect("CW resolve");
+            assert!(clip.exists, "missing CW clip for {symbol}");
+            assert!(
+                Path::new(&clip.path).is_file(),
+                "CW path did not resolve for {symbol}: {}",
+                clip.path
+            );
+            assert!(!clip.path.contains(r"\\?\"));
+        }
+
+        for symbol in BASE_SYMBOLS {
+            let clip = resolve_clip(&root, "20wpm", symbol, true).expect("flash resolve");
+            assert!(clip.exists, "missing flash clip for {symbol}");
+            assert!(clip.flash_used, "flash clip was not used for {symbol}");
+            assert!(
+                Path::new(&clip.path).is_file(),
+                "flash path did not resolve for {symbol}: {}",
+                clip.path
+            );
+        }
     }
 }
