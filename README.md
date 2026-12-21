@@ -4,7 +4,7 @@ MorseSight is a desktop Morse code (CW) trainer built with Tauri. It teaches the
 
 ![MorseSight](docs/morsesight-screenshot.png)
 
-*Lesson 11 in progress. K plays as plain CW, while the new letter I is spotlighted with the Luka flash voice and the amber ring on the Character Rack.*
+*Lesson 11 paused on I, the new letter. I shows on the Big Screen, is highlighted in the Queue Window, and is lit with the amber spotlight ring on the Character Rack while it plays with the Luka flash voice.*
 
 ## What it does now (0.2.0-alpha.1)
 
