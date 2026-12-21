@@ -8,7 +8,8 @@ This is a native **Tauri v2 + Rust** application with a Vite + TypeScript fronte
 
 - Matte-black 1280×720 video stage that blends with the black-background MP4 clips
 - Configurable MorseSight media root, speed-pack discovery (`20wpm`, `25wpm`, …), and `flash/` detection
-- 44-character base rack: `A–Z`, `0–9`, `/ ? . ,`, and overlined prosigns `BT AS HH AR`
+- 44-character base rack: `A–Z`, `0–9`, `/ ? . ,`, and overlined prosigns `BT AS HH AR`, each labeled with spoken syllables such as `dah-di-dah`
+- Stage readout shows `SOUND` syllables during playback, never visual dots or dashes
 - Queue window with typing, paste, `.txt` load, drag-and-drop, and weighted **Generate Group**
 - Sequential playback with `Space` start/pause, `R` replay, `L` Luka flash toggle, write-gap slider, and `Tab` focus mode
 - Initial-phase character highlight that can be turned off so the ear does the work
@@ -102,7 +103,7 @@ cargo test
 cargo build
 ```
 
-`cargo test` covers the filename mapper, tokenizer, weighted group generator, and media-folder discovery.
+`cargo test` covers the filename mapper, tokenizer, weighted group generator, media-folder discovery, lesson tags, and spoken CW syllables.
 
 ## Controls
 

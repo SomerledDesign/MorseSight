@@ -3,6 +3,7 @@ mod generator;
 mod lesson;
 mod media;
 mod settings;
+mod spoken;
 mod tokenizer;
 mod tutorials;
 

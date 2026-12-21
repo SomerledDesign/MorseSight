@@ -189,7 +189,7 @@ button.ghost {
 
 .deck {
   display: grid;
-  grid-template-columns: 336px 1fr 320px;
+  grid-template-columns: 360px 1fr 320px;
   min-height: 0;
 }
 
@@ -219,8 +219,8 @@ button.ghost {
 }
 
 .tool-dock {
-  flex: 0 0 236px;
-  min-height: 210px;
+  flex: 0 0 220px;
+  min-height: 196px;
   border-top: 1px solid var(--bezel);
   position: relative;
 }
@@ -399,9 +399,9 @@ body.dragging-box * {
 .key {
   position: relative;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   width: 100%;
-  padding: 4px 2px;
+  padding: 3px 2px;
   border: 1px solid #2c323a;
   background: linear-gradient(180deg, #1d2127 0%, #12151a 100%);
   color: #6d7680;
@@ -425,10 +425,15 @@ body.dragging-box * {
   text-underline-offset: 2px;
 }
 
-.key .code {
-  font-size: 9px;
-  letter-spacing: 0.08em;
+.key .sound {
+  font-size: 7px;
+  letter-spacing: 0;
+  line-height: 1.2;
   color: #5c656e;
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: center;
 }
 
 .key.known {
@@ -438,7 +443,7 @@ body.dragging-box * {
   box-shadow: inset 0 0 0 1px rgba(245, 166, 35, 0.12);
 }
 
-.key.known .code {
+.key.known .sound {
   color: #b8893a;
 }
 
@@ -515,11 +520,6 @@ body.dragging-box * {
   letter-spacing: 0.2em;
 }
 
-.idle-glyph {
-  font-size: 42px;
-  color: #2a3138;
-}
-
 .stage-miss {
   color: var(--hard);
   letter-spacing: 0.12em;
@@ -551,7 +551,7 @@ body.dragging-box * {
 
 .stage-readout {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 1.4fr 1.4fr 0.7fr;
   gap: 8px;
   border: 1px solid var(--hairline);
   background: var(--panel-2);
@@ -562,7 +562,8 @@ body.dragging-box * {
   display: block;
   margin-top: 3px;
   color: var(--phosphor);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
 }
 
 .mono {

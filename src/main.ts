@@ -1,7 +1,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
-import { isProsign, patternFor } from "./morse";
+import { isProsign, spokenFor } from "./morse";
 import { DockableBox } from "./toolbox";
 import type {
   Bootstrap,
@@ -28,8 +28,7 @@ const clipEl = document.querySelector<HTMLVideoElement>("#clip")!;
 const idleEl = document.querySelector<HTMLDivElement>("#stage-idle")!;
 const missEl = document.querySelector<HTMLDivElement>("#stage-miss")!;
 const meterEl = document.querySelector<HTMLDivElement>("#meter")!;
-const nowSymbol = document.querySelector<HTMLSpanElement>("#now-symbol")!;
-const nowCode = document.querySelector<HTMLSpanElement>("#now-code")!;
+const nowSound = document.querySelector<HTMLSpanElement>("#now-sound")!;
 const nowClip = document.querySelector<HTMLSpanElement>("#now-clip")!;
 const nowQueue = document.querySelector<HTMLSpanElement>("#now-queue")!;
 const queueInput = document.querySelector<HTMLTextAreaElement>("#queue-input")!;
@@ -191,10 +190,10 @@ function renderRack() {
     const glyph = document.createElement("span");
     glyph.className = isProsign(symbol) ? "glyph prosign" : "glyph";
     glyph.textContent = symbol;
-    const code = document.createElement("span");
-    code.className = "code";
-    code.textContent = patternFor(symbol);
-    key.append(glyph, code);
+    const sound = document.createElement("span");
+    sound.className = "sound";
+    sound.textContent = spokenFor(symbol);
+    key.append(glyph, sound);
     key.addEventListener("click", (event) => {
       if (event.shiftKey) {
         toggleActive(symbol);
@@ -292,8 +291,7 @@ function showClip() {
 }
 
 function updateNow(symbol: string | null, clipLabel: string) {
-  nowSymbol.textContent = symbol ?? "—";
-  nowCode.textContent = symbol ? patternFor(symbol) : "";
+  nowSound.textContent = symbol ? spokenFor(symbol) : "";
   nowClip.textContent = clipLabel;
   renderRack();
   renderQueueView();
