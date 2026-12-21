@@ -14,10 +14,31 @@
           <span class="brand-mark">MS</span>
           <div>
             <div class="brand-name">MORSESIGHT</div>
-            <div class="brand-sub">CW OPTICAL TRAINER · PHASE 1</div>
+            <div class="brand-sub">CW OPTICAL TRAINER</div>
           </div>
         </div>
         <div class="telemetry" id="telemetry">20 WPM · 700 Hz · CW ONLY</div>
+        <div class="operator-strip">
+          <label class="field operator-field">
+            <span>OP</span>
+            <select id="operator-select" title="Switch operator"></select>
+          </label>
+          <button id="operator-add" class="ghost mini" type="button" title="New operator">+</button>
+          <button id="operator-rename" class="ghost mini" type="button" title="Rename this operator">RENAME</button>
+          <div class="daily" id="daily-meter" title="Daily practice goal and streak">
+            <div class="daily-text">
+              <span id="daily-label">0 / 10 min</span>
+              <span class="daily-sep">|</span>
+              <span id="streak-label">0 day streak</span>
+            </div>
+            <div class="daily-bar"><span id="daily-fill"></span></div>
+          </div>
+          <form id="operator-form" class="operator-form hidden">
+            <input id="operator-name" type="text" maxlength="32" placeholder="Operator name" autocomplete="off" />
+            <button type="submit" class="mini">SAVE</button>
+            <button type="button" id="operator-cancel" class="ghost mini">CANCEL</button>
+          </form>
+        </div>
         <div class="rail-controls">
           <label class="field">
             <span>SPEED</span>
@@ -38,6 +59,7 @@
             <div class="rack-tools">
               <button id="rack-all" type="button">ALL</button>
               <button id="rack-none" type="button">NONE</button>
+              <button id="rack-flash-toggle" class="toggle mini on" type="button" aria-pressed="true" title="Light up the playing character on the rack">RACK FLASH</button>
               <span class="hint">KEY PLAY · SHIFT ARM · RIGHT HARD</span>
             </div>
             <div id="rack" class="rack" role="grid" aria-label="44 character rack"></div>
@@ -48,10 +70,13 @@
               <header class="tool-grip" id="training-grip">
                 <span class="grip-marks" aria-hidden="true"></span>
                 <span>TRAINING BOX</span>
+                <button id="warmup-btn" class="ghost mini" type="button" title="Untimed keyboard typing drill for the selected lesson">KEY WARM UP</button>
+                <button id="test-btn" class="mini amber" type="button" title="Weighted Keyboard Test for the selected lesson">TAKE TEST</button>
+                <button id="free-play-toggle" class="ghost mini free-play" type="button" aria-pressed="false" title="Open every lesson, ignoring the unlock order">FREE PLAY</button>
                 <button id="training-dock-toggle" class="ghost" type="button">FLOAT</button>
               </header>
               <div id="training-list" class="training-list" role="list"></div>
-              <p class="syntax-hint">Koch lessons in order. Pick one to load it into the queue.</p>
+              <p class="syntax-hint" id="rank-line">Koch lessons in order. Pick one to load it into the queue.</p>
             </section>
           </div>
         </aside>
@@ -64,8 +89,37 @@
                 <div class="idle-copy">NO CARRIER</div>
               </div>
               <div id="stage-miss" class="stage-miss hidden"></div>
+              <div id="drill" class="drill hidden" aria-live="polite">
+                <div class="drill-top">
+                  <span id="drill-title" class="drill-title">KEYBOARD TEST</span>
+                  <span id="drill-progress" class="dim"></span>
+                  <button id="drill-exit" class="ghost mini" type="button">EXIT</button>
+                </div>
+                <div class="drill-center">
+                  <div id="drill-prompt" class="drill-prompt">LISTEN</div>
+                  <div id="drill-feedback" class="drill-feedback"></div>
+                  <div id="drill-answer" class="drill-answer"></div>
+                </div>
+                <div id="drill-prosigns" class="drill-prosigns hidden"></div>
+                <div class="drill-actions">
+                  <button id="drill-replay" type="button">REPLAY</button>
+                  <button id="drill-skip" type="button">SKIP</button>
+                  <span class="dim drill-hint" id="drill-hint">Type the character you hear.</span>
+                </div>
+                <div id="drill-offer" class="drill-offer hidden">
+                  <div class="drill-offer-title">Keyboard warm up first?</div>
+                  <p>A short untimed typing drill gets you used to typing what you hear, including prosigns, before your first graded test.</p>
+                  <div class="drill-actions">
+                    <button id="offer-warmup" class="amber" type="button">START WARM UP</button>
+                    <button id="offer-skip" type="button">SKIP TO TEST</button>
+                    <button id="offer-cancel" class="ghost" type="button">CANCEL</button>
+                  </div>
+                </div>
+                <div id="drill-summary" class="drill-summary hidden"></div>
+              </div>
             </div>
             <div class="meter" id="meter" aria-hidden="true"></div>
+            <button id="focus-exit" class="focus-exit" type="button">EXIT FOCUS (ESC)</button>
           </div>
           <div class="stage-readout">
             <div>
@@ -109,6 +163,18 @@
         </aside>
       </main>
 
+      <section class="checkin hidden" id="checkin" aria-live="polite">
+        <span class="checkin-q" id="checkin-question">How did that lesson feel?</span>
+        <div class="checkin-actions">
+          <button type="button" data-rating="keep_drilling">KEEP DRILLING</button>
+          <button type="button" data-rating="getting_close">GETTING CLOSE</button>
+          <button type="button" class="amber" data-rating="ready_for_test">READY FOR TEST</button>
+          <button type="button" class="amber hidden" id="checkin-start-test">START TEST</button>
+          <button type="button" class="ghost mini" id="checkin-dismiss" title="Dismiss">&#215;</button>
+        </div>
+        <span class="checkin-note dim" id="checkin-note"></span>
+      </section>
+
       <section class="help-bar" id="help-bar" aria-live="polite">
         <span class="k">HELP</span>
         <span id="help-text">Load a Koch lesson, or type practice text into the queue.</span>
@@ -119,6 +185,7 @@
           <button id="play-btn" class="amber" type="button">SPACE PLAY</button>
           <button id="replay-btn" type="button">R REPLAY</button>
           <button id="stop-btn" type="button">STOP</button>
+          <button id="focus-btn" type="button" title="Full screen big screen (F)">FOCUS</button>
         </div>
         <label class="gap">
           <span>WRITE GAP</span>

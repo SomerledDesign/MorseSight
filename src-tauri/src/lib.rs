@@ -2,8 +2,10 @@ mod filename;
 mod generator;
 mod lesson;
 mod media;
+mod profiles;
 mod settings;
 mod spoken;
+mod testing;
 mod tokenizer;
 mod tutorials;
 
@@ -18,6 +20,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
+use profiles::ProfileView;
 use tokenizer::{tokenize, TokenizeResult};
 use tutorials::{bundled_tutorials_dir, list_tutorials, TutorialInfo};
 
@@ -282,6 +285,105 @@ fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_config_dir().map_err(|e| e.to_string())
 }
 
+
+fn profile_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_data_dir().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_profiles(app: AppHandle, today: String) -> Result<Vec<profiles::ProfileSummary>, String> {
+    profiles::list_profiles(&profile_data_dir(&app)?, &today)
+}
+
+#[tauri::command]
+fn get_active_profile(app: AppHandle, today: String) -> Result<ProfileView, String> {
+    profiles::get_active(&profile_data_dir(&app)?, &today)
+}
+
+#[tauri::command]
+fn create_profile(app: AppHandle, name: String, today: String) -> Result<ProfileView, String> {
+    profiles::create_profile(&profile_data_dir(&app)?, &name, &today)
+}
+
+#[tauri::command]
+fn switch_profile(app: AppHandle, slug: String, today: String) -> Result<ProfileView, String> {
+    profiles::switch_profile(&profile_data_dir(&app)?, &slug, &today)
+}
+
+#[tauri::command]
+fn rename_profile(app: AppHandle, slug: String, name: String, today: String) -> Result<ProfileView, String> {
+    profiles::rename_profile(&profile_data_dir(&app)?, &slug, &name, &today)
+}
+
+#[tauri::command]
+fn delete_profile(app: AppHandle, slug: String, today: String) -> Result<ProfileView, String> {
+    profiles::delete_profile(&profile_data_dir(&app)?, &slug, &today)
+}
+
+#[tauri::command]
+fn record_practice(
+    app: AppHandle,
+    today: String,
+    seconds: u32,
+    lesson: Option<u32>,
+    run_completed: bool,
+) -> Result<ProfileView, String> {
+    profiles::record_practice(&profile_data_dir(&app)?, &today, seconds, lesson, run_completed)
+}
+
+#[tauri::command]
+fn record_check_in(app: AppHandle, today: String, lesson: u32, confidence: String) -> Result<ProfileView, String> {
+    profiles::record_check_in(&profile_data_dir(&app)?, &today, lesson, &confidence)
+}
+
+#[tauri::command]
+fn set_free_play(app: AppHandle, today: String, enabled: bool) -> Result<ProfileView, String> {
+    profiles::set_free_play(&profile_data_dir(&app)?, &today, enabled)
+}
+
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordedTest {
+    result: testing::TestResult,
+    profile: ProfileView,
+}
+
+#[tauri::command]
+fn generate_test_sequence(
+    app: AppHandle,
+    today: String,
+    chars: Vec<String>,
+    new_chars: Vec<String>,
+    length: usize,
+    seed: u64,
+) -> Result<Vec<String>, String> {
+    let weak = profiles::active_weak_chars(&profile_data_dir(&app)?, &today)?;
+    Ok(testing::generate_sequence(&chars, &new_chars, &weak, length.min(100), seed))
+}
+
+#[tauri::command]
+fn score_keyboard_test(items: Vec<testing::TestItem>) -> testing::TestResult {
+    testing::score_test(&items)
+}
+
+#[tauri::command]
+fn record_test_result(
+    app: AppHandle,
+    today: String,
+    lesson: u32,
+    items: Vec<testing::TestItem>,
+) -> Result<RecordedTest, String> {
+    let result = testing::score_test(&items);
+    let profile = profiles::record_test_result(&profile_data_dir(&app)?, &today, lesson, &result)?;
+    Ok(RecordedTest { result, profile })
+}
+
+#[tauri::command]
+fn mark_warmup_done(app: AppHandle, today: String) -> Result<ProfileView, String> {
+    profiles::mark_warmup_done(&profile_data_dir(&app)?, &today)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -319,7 +421,20 @@ pub fn run() {
             list_training_files,
             load_tutorial,
             generate_group,
-            read_text_file
+            read_text_file,
+            list_profiles,
+            get_active_profile,
+            create_profile,
+            switch_profile,
+            rename_profile,
+            delete_profile,
+            record_practice,
+            record_check_in,
+            set_free_play,
+            generate_test_sequence,
+            score_keyboard_test,
+            record_test_result,
+            mark_warmup_done
         ])
         .run(tauri::generate_context!())
         .expect("error while running MorseSight");

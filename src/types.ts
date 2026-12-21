@@ -23,6 +23,8 @@ export interface LessonParse {
   chars: string[];
   mode: string | null;
   gapMs: number | null;
+  cwChars: string[];
+  flashChars: string[];
   helpCues: HelpCue[];
   meta: Record<string, string>;
 }
@@ -86,4 +88,44 @@ export interface Bootstrap {
   scan: MediaScan;
   baseSymbols: string[];
   tutorials: TutorialInfo[];
+}
+
+export type Confidence = "none" | "keep_drilling" | "getting_close" | "ready_for_test";
+
+export interface LessonProgressView {
+  lesson: number;
+  practiceRuns: number;
+  practiceSeconds: number;
+  confidence: Confidence;
+  passed: boolean;
+  bestScore: number | null;
+  xp: number;
+  unlocked: boolean;
+}
+
+export interface ProfileView {
+  slug: string;
+  name: string;
+  today: string;
+  todaySeconds: number;
+  dailyGoalSeconds: number;
+  goalMetToday: boolean;
+  currentStreakDays: number;
+  bestStreakDays: number;
+  freePlay: boolean;
+  xp: number;
+  currentLesson: number;
+  unlockedThrough: number;
+  rank: string;
+  rankIndex: number;
+  lessonsReady: number;
+  lessonsPassed: number;
+  keyboardWarmupDone: boolean;
+  lessons: LessonProgressView[];
+}
+
+export interface ProfileSummary {
+  slug: string;
+  name: string;
+  active: boolean;
 }

@@ -3,12 +3,16 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isProsign, spokenFor } from "./morse";
 import { mergePracticeView, practiceView } from "./pgn";
+import { Drill } from "./drill";
 import { DockableBox } from "./toolbox";
 import type {
   Bootstrap,
   HelpCue,
   LessonParse,
+  Confidence,
   LoadedTutorial,
+  ProfileSummary,
+  ProfileView,
   MediaScan,
   ResolvedClip,
   Settings,
@@ -49,12 +53,31 @@ const generateBtn = document.querySelector<HTMLButtonElement>("#generate")!;
 const loadTxtBtn = document.querySelector<HTMLButtonElement>("#load-txt")!;
 const rackAllBtn = document.querySelector<HTMLButtonElement>("#rack-all")!;
 const rackNoneBtn = document.querySelector<HTMLButtonElement>("#rack-none")!;
+const rackFlashToggle = document.querySelector<HTMLButtonElement>("#rack-flash-toggle")!;
+const focusBtn = document.querySelector<HTMLButtonElement>("#focus-btn")!;
+const focusExitBtn = document.querySelector<HTMLButtonElement>("#focus-exit")!;
 const helpTextEl = document.querySelector<HTMLSpanElement>("#help-text")!;
 const trainingListEl = document.querySelector<HTMLDivElement>("#training-list")!;
 const trainingBoxEl = document.querySelector<HTMLElement>("#training-box")!;
 const trainingDockEl = document.querySelector<HTMLElement>("#training-dock")!;
 const trainingGripEl = document.querySelector<HTMLElement>("#training-grip")!;
 const trainingToggleEl = document.querySelector<HTMLButtonElement>("#training-dock-toggle")!;
+const freePlayToggle = document.querySelector<HTMLButtonElement>("#free-play-toggle")!;
+const rankLineEl = document.querySelector<HTMLParagraphElement>("#rank-line")!;
+const operatorSelect = document.querySelector<HTMLSelectElement>("#operator-select")!;
+const operatorAddBtn = document.querySelector<HTMLButtonElement>("#operator-add")!;
+const operatorRenameBtn = document.querySelector<HTMLButtonElement>("#operator-rename")!;
+const operatorForm = document.querySelector<HTMLFormElement>("#operator-form")!;
+const operatorNameInput = document.querySelector<HTMLInputElement>("#operator-name")!;
+const operatorCancelBtn = document.querySelector<HTMLButtonElement>("#operator-cancel")!;
+const dailyLabel = document.querySelector<HTMLSpanElement>("#daily-label")!;
+const streakLabel = document.querySelector<HTMLSpanElement>("#streak-label")!;
+const dailyFill = document.querySelector<HTMLSpanElement>("#daily-fill")!;
+const dailyMeter = document.querySelector<HTMLDivElement>("#daily-meter")!;
+const checkinEl = document.querySelector<HTMLElement>("#checkin")!;
+const checkinQuestion = document.querySelector<HTMLSpanElement>("#checkin-question")!;
+const checkinNote = document.querySelector<HTMLSpanElement>("#checkin-note")!;
+const checkinDismiss = document.querySelector<HTMLButtonElement>("#checkin-dismiss")!;
 
 let settings: Settings;
 let scan: MediaScan;
@@ -64,6 +87,12 @@ let currentIndex = 0;
 let playing = false;
 let paused = false;
 let focusMode = false;
+let rackFlash = true;
+/** Per character overrides from [CW Chars] / [Flash Chars] in the queue source. */
+let cwChars: string[] = [];
+let flashChars: string[] = [];
+/** On the fly spotlight changes from Option click, cleared when a lesson loads. */
+const spotlightOverrides = new Map<string, boolean>();
 let runId = 0;
 let persistTimer = 0;
 let meterTimer = 0;
@@ -74,6 +103,9 @@ let tutorials: TutorialInfo[] = [];
 let helpCues: HelpCue[] = [];
 let activeTutorialPath: string | null = null;
 let sourceView = false;
+let profile: ProfileView | null = null;
+let profileSummaries: ProfileSummary[] = [];
+let drill: Drill | null = null;
 
 
 /** Replace the full lesson source (tags included) and refresh both queue views. */
@@ -131,6 +163,17 @@ function renderHelp(index = currentIndex) {
   setHelp(helpForIndex(index));
 }
 
+function lessonProgress(lesson: number | null) {
+  if (!profile || !lesson) return null;
+  return profile.lessons.find((item) => item.lesson === lesson) ?? null;
+}
+
+function lessonUnlocked(lesson: number | null): boolean {
+  if (!lesson || !profile) return true;
+  if (profile.freePlay) return true;
+  return lesson <= profile.unlockedThrough;
+}
+
 function renderTutorials() {
   trainingListEl.innerHTML = "";
   for (const lesson of tutorials) {
@@ -138,20 +181,56 @@ function renderTutorials() {
     button.type = "button";
     button.className = "lesson";
     if (lesson.path === activeTutorialPath) button.classList.add("active");
+    const unlocked = lessonUnlocked(lesson.lesson);
+    if (!unlocked) button.classList.add("locked");
     const num = document.createElement("span");
     num.className = "num";
-    num.textContent = lesson.lesson ? String(lesson.lesson).padStart(2, "0") : "·";
+    num.textContent = lesson.lesson ? String(lesson.lesson).padStart(2, "0") : "";
     const title = document.createElement("span");
     title.textContent = lesson.title;
     const chars = document.createElement("span");
     chars.className = "chars";
     const newest = lesson.lesson === 1 ? lesson.chars.join(" ") : lesson.chars[lesson.chars.length - 1];
-    chars.textContent = newest ?? "";
+    const progress = lessonProgress(lesson.lesson);
+    let badge = newest ?? "";
+    let state = "";
+    if (!unlocked) {
+      badge = "LOCKED";
+      state = "locked";
+    } else if (progress?.passed) {
+      badge = "PASSED";
+      state = "passed";
+    } else if (progress?.confidence === "ready_for_test") {
+      badge = "READY";
+      state = "ready";
+    } else if (progress?.confidence === "getting_close") {
+      badge = "CLOSE";
+      state = "close";
+    } else if (progress?.confidence === "keep_drilling") {
+      badge = "DRILL";
+      state = "drill";
+    }
+    chars.textContent = badge;
+    if (state) chars.classList.add(state);
     chars.title = lesson.chars.join(" ");
     button.append(num, title, chars);
-    button.addEventListener("click", () => void loadTutorial(lesson.path));
+    if (unlocked) {
+      button.addEventListener("click", () => void loadTutorial(lesson.path));
+    } else {
+      button.disabled = true;
+      button.title = `Locked. Mark Lesson ${(lesson.lesson ?? 2) - 1} ready for test, or turn on Free Play.`;
+    }
     trainingListEl.append(button);
   }
+  renderRankLine();
+}
+
+function renderRankLine() {
+  if (!profile) return;
+  const mode = profile.freePlay ? "Free Play" : `Lesson ${profile.currentLesson} of 43`;
+  rankLineEl.textContent = `${profile.rank} | ${mode} | ${profile.xp} XP`;
+  freePlayToggle.classList.toggle("on", profile.freePlay);
+  freePlayToggle.setAttribute("aria-pressed", String(profile.freePlay));
 }
 
 function schedulePersist() {
@@ -174,7 +253,10 @@ function renderTelemetry() {
   const pack = currentPack();
   const wpm = pack?.wpm ?? 20;
   const mode = settings.lukaFlash && pack?.flashAvailable ? "LUKA FLASH" : "CW ONLY";
-  telemetryEl.textContent = `${wpm} WPM · 700 Hz · ${mode}`;
+  const spot = [...flashChars, ...[...spotlightOverrides].filter(([, on]) => on).map(([sym]) => sym)]
+    .filter((sym, i, all) => all.indexOf(sym) === i && flashFor(sym));
+  const selective = hasSelectiveModes() ? (spot.length ? ` | FLASH: ${spot.join(" ")}` : " | SELECTIVE") : "";
+  telemetryEl.textContent = `${wpm} WPM · 700 Hz · ${mode}${selective}`;
   modeToggle.textContent = mode;
   modeToggle.classList.toggle("on", Boolean(settings.lukaFlash && pack?.flashAvailable));
   modeToggle.disabled = !pack?.flashAvailable;
@@ -213,9 +295,20 @@ function renderRack() {
     if (settings.active.includes(symbol)) key.classList.add("known");
     if (settings.trouble.includes(symbol)) key.classList.add("hard");
     if (!available.has(symbol)) key.classList.add("missing");
-    if (tokens[currentIndex]?.symbol === symbol && (playing || paused)) {
+    if (
+      rackLightFor(symbol) &&
+      !drill?.isActive() &&
+      tokens[currentIndex]?.symbol === symbol &&
+      (playing || paused)
+    ) {
       key.classList.add("playing");
     }
+    if (flashFor(symbol) && (flashChars.includes(symbol) || spotlightOverrides.get(symbol) === true)) {
+      key.classList.add("spotlight");
+    } else if (!flashFor(symbol) && (cwChars.includes(symbol) || spotlightOverrides.get(symbol) === false)) {
+      key.classList.add("cw-locked");
+    }
+    key.title = `${symbol}: click play, Shift click arm, right click hard, Option click toggle Luka spotlight`;
     const glyph = document.createElement("span");
     glyph.className = isProsign(symbol) ? "glyph prosign" : "glyph";
     glyph.textContent = symbol;
@@ -224,6 +317,10 @@ function renderRack() {
     sound.textContent = spokenFor(symbol);
     key.append(glyph, sound);
     key.addEventListener("click", (event) => {
+      if (event.altKey) {
+        toggleSpotlight(symbol);
+        return;
+      }
       if (event.shiftKey) {
         toggleActive(symbol);
         return;
@@ -293,6 +390,10 @@ async function refreshTokens() {
   const result = await invoke<LessonParse>("parse_lesson_text", { text: queueInput.value });
   tokens = result.tokens;
   helpCues = result.helpCues;
+  cwChars = result.cwChars ?? [];
+  flashChars = result.flashChars ?? [];
+  renderTelemetry();
+  renderRack();
   skipNote.textContent = result.skipped.length ? `SKIP ${result.skipped.join(" ")}` : "";
   if (currentIndex >= tokens.length) currentIndex = 0;
   renderQueueView();
@@ -420,11 +521,37 @@ function waitForClipEnd(id: number): Promise<void> {
   });
 }
 
-async function playClip(symbol: string, id: number): Promise<void> {
+/** True when this character should play with Luka flash. */
+function flashFor(symbol: string): boolean {
+  if (spotlightOverrides.has(symbol)) return spotlightOverrides.get(symbol)!;
+  if (flashChars.includes(symbol)) return true;
+  if (cwChars.includes(symbol)) return false;
+  return settings.lukaFlash;
+}
+
+/** True when this character should light up on the rack while it plays. */
+function rackLightFor(symbol: string): boolean {
+  if (spotlightOverrides.has(symbol)) return spotlightOverrides.get(symbol)!;
+  if (flashChars.includes(symbol)) return true;
+  if (cwChars.includes(symbol)) return false;
+  return rackFlash;
+}
+
+function hasSelectiveModes(): boolean {
+  return cwChars.length > 0 || flashChars.length > 0 || spotlightOverrides.size > 0;
+}
+
+function toggleSpotlight(symbol: string) {
+  spotlightOverrides.set(symbol, !flashFor(symbol));
+  renderRack();
+  renderTelemetry();
+}
+
+async function playClip(symbol: string, id: number, flash = flashFor(symbol)): Promise<void> {
   const clip = await invoke<ResolvedClip>("resolve_clip_path", {
     symbol,
     speed: settings.speed,
-    flash: settings.lukaFlash,
+    flash,
   });
   if (id !== runId) return;
   if (!clip.exists) {
@@ -456,6 +583,7 @@ async function runQueue(fromIndex: number) {
   paused = false;
   playBtn.textContent = "SPACE PAUSE";
   startMeter();
+  startPracticeClock();
   currentIndex = fromIndex;
 
   while (playing && id === runId && currentIndex < tokens.length) {
@@ -485,6 +613,7 @@ async function runQueue(fromIndex: number) {
       updateNow(null, "COMPLETE");
       showIdle();
       renderHelp(finishedAt);
+      void finishPracticeRun(true);
     } else {
       renderQueueView();
       renderHelp(currentIndex);
@@ -502,6 +631,8 @@ async function togglePlay() {
     playBtn.textContent = "SPACE PLAY";
     stopMeter();
     renderQueueView();
+    pausePracticeClock();
+    void flushPractice(false);
     return;
   }
   await refreshTokens();
@@ -528,12 +659,15 @@ async function replayCurrent() {
   playing = true;
   paused = false;
   startMeter();
+  startPracticeClock();
   await playClip(token.symbol, id);
   if (id === runId) {
     playing = false;
     paused = true;
     stopMeter();
     playBtn.textContent = "SPACE PLAY";
+    pausePracticeClock();
+    void flushPractice(false);
   }
 }
 
@@ -545,17 +679,22 @@ async function audition(symbol: string) {
   const id = ++runId;
   playing = true;
   startMeter();
+  startPracticeClock();
   await playClip(symbol, id);
   if (id === runId) {
     playing = false;
     stopMeter();
     playBtn.textContent = "SPACE PLAY";
     renderQueueView();
+    pausePracticeClock();
+    void flushPractice(false);
   }
 }
 
 function stopPlayback() {
+  const wasActive = playing || paused;
   playing = false;
+  if (wasActive) void finishPracticeRun(false);
   paused = false;
   runId += 1;
   clipEl.pause();
@@ -610,6 +749,8 @@ async function loadTextPath(path: string) {
   activeTutorialPath = path;
   const parse = await invoke<LessonParse>("parse_lesson_text", { text });
   await applyLessonParse(parse, parse.chars.length > 0);
+  setRackFlashForLesson(tutorials.find((item) => item.path === path)?.lesson);
+  spotlightOverrides.clear();
   await refreshTokens();
   renderTutorials();
   schedulePersist();
@@ -621,6 +762,8 @@ async function loadTutorial(path: string) {
   currentIndex = 0;
   activeTutorialPath = loaded.info.path;
   await applyLessonParse(loaded.parse, true);
+  setRackFlashForLesson(loaded.info.lesson);
+  spotlightOverrides.clear();
   await refreshTokens();
   renderTutorials();
   schedulePersist();
@@ -650,6 +793,7 @@ async function generateGroup() {
       groupSize: Number(groupSizeEl.value),
     });
     setSourceText(text);
+    activeTutorialPath = null;
     currentIndex = 0;
     await refreshTokens();
     schedulePersist();
@@ -658,13 +802,260 @@ async function generateGroup() {
   }
 }
 
-function toggleFocus() {
-  focusMode = !focusMode;
+function setFocus(on: boolean) {
+  focusMode = on;
   appEl.classList.toggle("focus", focusMode);
+}
+
+function toggleFocus() {
+  setFocus(!focusMode);
+}
+
+function renderRackFlashToggle() {
+  rackFlashToggle.classList.toggle("on", rackFlash);
+  rackFlashToggle.setAttribute("aria-pressed", String(rackFlash));
+}
+
+/** Lessons 1 to 10 light the playing character on the rack; 11 onward do not. */
+function setRackFlashForLesson(lesson: number | null | undefined) {
+  rackFlash = !(lesson && lesson >= 11);
+  renderRackFlashToggle();
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement;
+}
+
+// ---------------------------------------------------------------------------
+// Operator profiles, daily goal and streaks, lesson progress, honor check in.
+// ---------------------------------------------------------------------------
+
+let practiceClockStartedAt = 0;
+let practicePendingMs = 0;
+let lessonSessionMs = 0;
+let practiceFlushTimer = 0;
+let checkinLesson: number | null = null;
+let checkinLessonForTest: number | null = null;
+let checkinNoteTimer = 0;
+let operatorFormMode: "create" | "rename" = "create";
+
+function localDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function activeLessonNumber(): number | null {
+  if (!activeTutorialPath) return null;
+  const lesson = tutorials.find((item) => item.path === activeTutorialPath);
+  return lesson?.lesson ?? null;
+}
+
+function startPracticeClock() {
+  if (!practiceClockStartedAt) practiceClockStartedAt = performance.now();
+  hideCheckin();
+  if (!practiceFlushTimer) {
+    practiceFlushTimer = window.setInterval(() => {
+      if (playing) void flushPractice(false);
+    }, 5000);
+  }
+}
+
+function pausePracticeClock() {
+  if (!practiceClockStartedAt) return;
+  const elapsed = performance.now() - practiceClockStartedAt;
+  practiceClockStartedAt = 0;
+  practicePendingMs += elapsed;
+  if (activeLessonNumber()) lessonSessionMs += elapsed;
+}
+
+async function flushPractice(runCompleted: boolean) {
+  pausePracticeClock();
+  if (playing) practiceClockStartedAt = performance.now();
+  const seconds = Math.floor(practicePendingMs / 1000);
+  if (seconds <= 0 && !runCompleted) return;
+  practicePendingMs -= seconds * 1000;
+  const lesson = activeLessonNumber();
+  try {
+    profile = await invoke<ProfileView>("record_practice", {
+      today: localDate(),
+      seconds,
+      lesson,
+      runCompleted: runCompleted && lesson !== null,
+    });
+    renderProfile();
+  } catch (error) {
+    setStatus(String(error));
+  }
+}
+
+async function finishPracticeRun(completed: boolean) {
+  const runningMs = practiceClockStartedAt ? performance.now() - practiceClockStartedAt : 0;
+  const sessionSeconds = (lessonSessionMs + runningMs) / 1000;
+  await flushPractice(completed);
+  lessonSessionMs = 0;
+  const lesson = activeLessonNumber();
+  if (lesson && (completed || sessionSeconds >= 15)) showCheckin(lesson);
+}
+
+function showCheckin(lesson: number) {
+  checkinLesson = lesson;
+  window.clearTimeout(checkinNoteTimer);
+  checkinQuestion.textContent = `How did Lesson ${lesson} feel?`;
+  checkinNote.textContent = "";
+  checkinEl.classList.remove("hidden");
+  checkinEl.classList.remove("answered");
+  document.querySelector<HTMLButtonElement>("#checkin-start-test")!.classList.add("hidden");
+}
+
+function hideCheckin() {
+  checkinLesson = null;
+  window.clearTimeout(checkinNoteTimer);
+  checkinEl.classList.add("hidden");
+}
+
+async function answerCheckin(rating: Confidence) {
+  if (checkinLesson === null) return;
+  const lesson = checkinLesson;
+  try {
+    profile = await invoke<ProfileView>("record_check_in", {
+      today: localDate(),
+      lesson,
+      confidence: rating,
+    });
+    renderProfile();
+  } catch (error) {
+    setStatus(String(error));
+    return;
+  }
+  checkinEl.classList.add("answered");
+  const startTestBtn = document.querySelector<HTMLButtonElement>("#checkin-start-test")!;
+  startTestBtn.classList.toggle("hidden", rating !== "ready_for_test");
+  checkinLessonForTest = lesson;
+  if (rating === "ready_for_test") {
+    checkinNote.textContent =
+      lesson < 43
+        ? `Lesson ${lesson} marked ready. Lesson ${lesson + 1} is unlocked.`
+        : `Lesson ${lesson} marked ready.`;
+  } else if (rating === "getting_close") {
+    checkinNote.textContent = `Saved. Keep working Lesson ${lesson} until it feels easy.`;
+  } else {
+    checkinNote.textContent = `Saved. Replay Lesson ${lesson} whenever you like.`;
+  }
+  checkinLesson = null;
+  window.clearTimeout(checkinNoteTimer);
+  if (rating !== "ready_for_test") {
+    checkinNoteTimer = window.setTimeout(() => checkinEl.classList.add("hidden"), 6000);
+  }
+}
+
+function renderProfile() {
+  if (!profile) return;
+  operatorSelect.innerHTML = "";
+  for (const summary of profileSummaries) {
+    const option = document.createElement("option");
+    option.value = summary.slug;
+    option.textContent = summary.name;
+    operatorSelect.append(option);
+  }
+  operatorSelect.value = profile.slug;
+
+  const goalMin = Math.round(profile.dailyGoalSeconds / 60);
+  const todayMin = Math.floor(profile.todaySeconds / 60);
+  dailyLabel.textContent = `${todayMin} / ${goalMin} min`;
+  streakLabel.textContent = `${profile.currentStreakDays} day streak`;
+  const ratio = Math.min(1, profile.todaySeconds / Math.max(1, profile.dailyGoalSeconds));
+  dailyFill.style.width = `${Math.round(ratio * 100)}%`;
+  dailyMeter.classList.toggle("met", profile.goalMetToday);
+  dailyMeter.title = `Today ${todayMin} of ${goalMin} min. Best streak ${profile.bestStreakDays} days.`;
+  renderTutorials();
+}
+
+async function refreshProfiles() {
+  const today = localDate();
+  profileSummaries = await invoke<ProfileSummary[]>("list_profiles", { today });
+  profile = await invoke<ProfileView>("get_active_profile", { today });
+  renderProfile();
+}
+
+async function switchOperator(slug: string) {
+  await flushPractice(false);
+  profile = await invoke<ProfileView>("switch_profile", { slug, today: localDate() });
+  profileSummaries = await invoke<ProfileSummary[]>("list_profiles", { today: localDate() });
+  hideCheckin();
+  renderProfile();
+}
+
+function openOperatorForm(mode: "create" | "rename") {
+  operatorFormMode = mode;
+  operatorNameInput.value = mode === "rename" && profile ? profile.name : "";
+  operatorForm.classList.remove("hidden");
+  operatorNameInput.focus();
+  operatorNameInput.select();
+}
+
+function closeOperatorForm() {
+  operatorForm.classList.add("hidden");
+}
+
+async function submitOperatorForm() {
+  const name = operatorNameInput.value.trim();
+  if (!name) return;
+  try {
+    if (operatorFormMode === "create") {
+      await flushPractice(false);
+      profile = await invoke<ProfileView>("create_profile", { name, today: localDate() });
+    } else if (profile) {
+      profile = await invoke<ProfileView>("rename_profile", {
+        slug: profile.slug,
+        name,
+        today: localDate(),
+      });
+    }
+    profileSummaries = await invoke<ProfileSummary[]>("list_profiles", { today: localDate() });
+    renderProfile();
+    closeOperatorForm();
+  } catch (error) {
+    setStatus(String(error));
+  }
+}
+
+function bindProfileControls() {
+  operatorSelect.addEventListener("change", () => void switchOperator(operatorSelect.value));
+  operatorAddBtn.addEventListener("click", () => openOperatorForm("create"));
+  operatorRenameBtn.addEventListener("click", () => openOperatorForm("rename"));
+  operatorCancelBtn.addEventListener("click", closeOperatorForm);
+  operatorForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitOperatorForm();
+  });
+  operatorNameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeOperatorForm();
+  });
+  freePlayToggle.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    if (!profile) return;
+    try {
+      profile = await invoke<ProfileView>("set_free_play", {
+        today: localDate(),
+        enabled: !profile.freePlay,
+      });
+      renderProfile();
+    } catch (error) {
+      setStatus(String(error));
+    }
+  });
+  for (const button of checkinEl.querySelectorAll<HTMLButtonElement>("button[data-rating]")) {
+    button.addEventListener("click", () => {
+      void answerCheckin(button.dataset.rating as Confidence);
+    });
+  }
+  checkinDismiss.addEventListener("click", hideCheckin);
+  // Refresh the daily meter after midnight without restarting.
+  window.setInterval(() => {
+    if (profile && profile.today !== localDate()) void refreshProfiles().catch(() => undefined);
+  }, 60000);
 }
 
 async function boot() {
@@ -682,6 +1073,35 @@ async function boot() {
     storageKey: "morsesight.trainingBox",
   });
   renderTutorials();
+  try {
+    await refreshProfiles();
+  } catch (error) {
+    setStatus(String(error));
+  }
+  bindProfileControls();
+  drill = new Drill({
+    clip: clipEl,
+    speed: () => settings.speed,
+    tutorials: () => tutorials,
+    profile: () => profile,
+    activeLesson: () => activeLessonNumber(),
+    stopPractice: () => stopPlayback(),
+    setProfile: (next) => {
+      profile = next;
+      renderProfile();
+    },
+    loadLesson: async (lesson) => {
+      const target = tutorials.find((item) => item.lesson === lesson);
+      if (target) await loadTutorial(target.path);
+    },
+    localDate: () => localDate(),
+    setStatus: (message) => setStatus(message),
+  });
+  document.querySelector<HTMLButtonElement>("#checkin-start-test")!.addEventListener("click", () => {
+    const lesson = checkinLessonForTest;
+    hideCheckin();
+    if (lesson) void drill?.request("test", lesson);
+  });
   setSourceText(settings.queueText);
   renderSourceToggle();
   gapSlider.value = String(settings.gapMs);
@@ -705,6 +1125,15 @@ async function boot() {
     renderRack();
     schedulePersist();
   });
+  rackFlashToggle.addEventListener("click", () => {
+    rackFlash = !rackFlash;
+    renderRackFlashToggle();
+    renderRack();
+  });
+  focusBtn.addEventListener("click", () => toggleFocus());
+  window.addEventListener("morsesight-exit-focus", () => setFocus(false));
+  focusExitBtn.addEventListener("click", () => setFocus(false));
+  renderRackFlashToggle();
   rackNoneBtn.addEventListener("click", () => {
     settings.active = [];
     settings.trouble = [];
@@ -763,7 +1192,18 @@ async function boot() {
   });
 
   window.addEventListener("keydown", (event) => {
+    if (drill?.isActive()) return;
     if (event.key === "Tab") {
+      event.preventDefault();
+      toggleFocus();
+      return;
+    }
+    if (event.key === "Escape" && focusMode) {
+      event.preventDefault();
+      setFocus(false);
+      return;
+    }
+    if ((event.key === "f" || event.key === "F") && !isTypingTarget(event.target) && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
       toggleFocus();
       return;
@@ -789,6 +1229,7 @@ async function boot() {
     if (!text) return;
     event.preventDefault();
     setSourceText(text);
+    activeTutorialPath = null;
     currentIndex = 0;
     void refreshTokens();
     schedulePersist();

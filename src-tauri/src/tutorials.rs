@@ -208,8 +208,23 @@ mod tests {
             assert!(!parsed.tokens.is_empty(), "lesson {number} has no practice text");
             assert!(parsed.help_cues.len() >= 3, "lesson {number} needs opening, mid, and closing help");
             assert!(parsed.mode.is_some(), "lesson {number} has no mode");
+            let expected_mode = if number <= 10 { "flash" } else { "cw" };
+            assert_eq!(
+                parsed.mode.as_deref(),
+                Some(expected_mode),
+                "lesson {number} should default to {expected_mode}"
+            );
             assert!(parsed.gap_ms.is_some(), "lesson {number} has no gap");
             let introduced = order[index + 1];
+            if number >= 11 {
+                assert_eq!(
+                    parsed.flash_chars,
+                    vec![introduced.to_string()],
+                    "lesson {number} should spotlight {introduced} with [Flash Chars]"
+                );
+            } else {
+                assert!(parsed.flash_chars.is_empty(), "lesson {number} should not need [Flash Chars]");
+            }
             let spoken = crate::spoken::spoken_for(introduced).unwrap();
             assert!(
                 parsed.help_cues[0].text.contains(&spoken),

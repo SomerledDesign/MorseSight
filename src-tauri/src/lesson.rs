@@ -24,6 +24,10 @@ pub struct LessonParse {
     pub chars: Vec<String>,
     pub mode: Option<String>,
     pub gap_ms: Option<u32>,
+    /// Characters forced to CW only, with no rack highlight.
+    pub cw_chars: Vec<String>,
+    /// Characters forced to Luka flash, with rack highlight.
+    pub flash_chars: Vec<String>,
     pub help_cues: Vec<HelpCue>,
     pub meta: BTreeMap<String, String>,
 }
@@ -36,6 +40,8 @@ pub fn parse_lesson(text: &str) -> LessonParse {
         chars: Vec::new(),
         mode: None,
         gap_ms: None,
+        cw_chars: Vec::new(),
+        flash_chars: Vec::new(),
         help_cues: Vec::new(),
         meta: BTreeMap::new(),
     };
@@ -100,6 +106,14 @@ fn apply_tag(parse: &mut LessonParse, name: &str, value: &str) {
             }
         }
         "chars" => parse.chars = parse_char_list(value),
+        _ if selective_key(name) == Some(false) => {
+            parse.cw_chars = parse_char_list(value);
+            parse.flash_chars.retain(|symbol| !parse.cw_chars.contains(symbol));
+        }
+        _ if selective_key(name) == Some(true) => {
+            parse.flash_chars = parse_char_list(value);
+            parse.cw_chars.retain(|symbol| !parse.flash_chars.contains(symbol));
+        }
         "mode" => parse.mode = parse_mode(value),
         "gap" => {
             parse.gap_ms = value.trim().parse::<u32>().ok().map(|ms| ms.clamp(0, 4000));
@@ -133,40 +147,96 @@ struct PgnTag {
 
 fn parse_pgn_tag(line: &str) -> Option<PgnTag> {
     let chars: Vec<char> = line.chars().collect();
-    if chars.first() != Some(&'[') || chars.last() != Some(&']') {
+    if chars.len() < 2 || chars.first() != Some(&'[') || chars.last() != Some(&']') {
+        return None;
+    }
+    let inner: Vec<char> = chars[1..chars.len() - 1].to_vec();
+
+    // Find the first '=' or '"' that is not escaped. It ends the tag name.
+    let mut split = None;
+    let mut k = 0;
+    while k < inner.len() {
+        if inner[k] == '=' || inner[k] == '"' {
+            split = Some(k);
+            break;
+        }
+        k += 1;
+    }
+
+    let (name_chars, rest): (Vec<char>, Vec<char>) = match split {
+        Some(k) => (inner[..k].to_vec(), inner[k..].to_vec()),
+        None => {
+            // No '=' and no quote: [Key Value] or [CW mode chars K M J].
+            // Prefer a known multi word selective mode key, else the first word is the key.
+            let text: String = inner.iter().collect();
+            let words: Vec<&str> = text.split_whitespace().collect();
+            if words.is_empty() {
+                return None;
+            }
+            let mut taken = 1;
+            for width in [3usize, 2] {
+                if words.len() > width {
+                    let candidate = words[..width].join(" ");
+                    if selective_key(&candidate).is_some() {
+                        taken = width;
+                        break;
+                    }
+                }
+            }
+            let name = words[..taken].join(" ");
+            let value = words[taken..].join(" ");
+            if !name
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' || ch == ' ')
+            {
+                return None;
+            }
+            return Some(PgnTag {
+                name: name.to_ascii_lowercase(),
+                value,
+            });
+        }
+    };
+
+    let name = name_chars.iter().collect::<String>().trim().to_ascii_lowercase();
+    if name.is_empty()
+        || !name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' || ch == ' ')
+    {
         return None;
     }
 
-    let mut i = 1;
-    skip_spaces(&chars, &mut i);
-    let name_start = i;
-    while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
-        i += 1;
+    let mut rest = rest;
+    if rest.first() == Some(&'=') {
+        rest.remove(0);
     }
-    if i == name_start {
+    let rest_text: String = rest.iter().collect();
+    let rest_trim = rest_text.trim();
+    if rest_trim.is_empty() {
         return None;
     }
-    let name: String = chars[name_start..i].iter().collect::<String>().to_ascii_lowercase();
-    skip_spaces(&chars, &mut i);
-    if i < chars.len() && chars[i] == '=' {
-        i += 1;
-        skip_spaces(&chars, &mut i);
+    if !rest_trim.starts_with('"') {
+        // Unquoted value, for example [CW mode chars = K M J].
+        return Some(PgnTag {
+            name,
+            value: rest_trim.to_string(),
+        });
     }
-    if i >= chars.len() || chars[i] != '"' {
-        return None;
-    }
-    i += 1;
+
+    // Quoted value with escapes, as in standard PGN.
+    let quoted: Vec<char> = rest_trim.chars().collect();
     let mut value = String::new();
-    while i < chars.len() {
-        match chars[i] {
-            '\\' if i + 1 < chars.len() => {
-                value.push(chars[i + 1]);
+    let mut i = 1;
+    while i < quoted.len() {
+        match quoted[i] {
+            '\\' if i + 1 < quoted.len() => {
+                value.push(quoted[i + 1]);
                 i += 2;
             }
             '"' => {
-                i += 1;
-                skip_spaces(&chars, &mut i);
-                if i == chars.len() - 1 && chars[i] == ']' {
+                let tail: String = quoted[i + 1..].iter().collect();
+                if tail.trim().is_empty() {
                     return Some(PgnTag { name, value });
                 }
                 return None;
@@ -180,6 +250,21 @@ fn parse_pgn_tag(line: &str) -> Option<PgnTag> {
     None
 }
 
+/// Which selective list a tag name refers to: Some(true) for flash, Some(false) for CW.
+fn selective_key(name: &str) -> Option<bool> {
+    let key: String = name
+        .chars()
+        .filter(|ch| !ch.is_whitespace() && *ch != '_' && *ch != '-')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    match key.as_str() {
+        "cwchars" | "cwmodechars" => Some(false),
+        "flashchars" | "flashmodechars" => Some(true),
+        _ => None,
+    }
+}
+
+#[allow(dead_code)]
 fn skip_spaces(chars: &[char], i: &mut usize) {
     while *i < chars.len() && chars[*i].is_whitespace() {
         *i += 1;
@@ -440,5 +525,76 @@ mod tests {
         assert_eq!(parsed.chars, vec!["K", "M", ".", "Y", ",", "V"]);
         let parsed = parse_lesson("[Chars = \",, K\"]\nK");
         assert_eq!(parsed.chars, vec![",", "K"]);
+    }
+}
+
+#[cfg(test)]
+mod selective_tests {
+    use super::*;
+
+    fn v(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn unquoted_cw_mode_chars_and_quoted_flash_mode_chars() {
+        let parsed = parse_lesson("[CW mode chars = K M J]\n[Flash mode chars = \"R Q\"]\nKM RQ");
+        assert_eq!(parsed.cw_chars, v(&["K", "M", "J"]));
+        assert_eq!(parsed.flash_chars, v(&["R", "Q"]));
+        assert_eq!(
+            parsed.tokens.iter().map(|t| t.symbol.as_str()).collect::<Vec<_>>(),
+            vec!["K", "M", " ", "R", "Q"]
+        );
+    }
+
+    #[test]
+    fn selective_tags_without_equals_or_quotes() {
+        let parsed = parse_lesson("[CW mode chars K M J]\n[Flash mode chars R Q]\nKM");
+        assert_eq!(parsed.cw_chars, v(&["K", "M", "J"]));
+        assert_eq!(parsed.flash_chars, v(&["R", "Q"]));
+        let parsed = parse_lesson("[Flash Chars Q]\nQ");
+        assert_eq!(parsed.flash_chars, v(&["Q"]));
+    }
+
+    #[test]
+    fn selective_key_aliases_are_case_insensitive() {
+        for key in [
+            "CW mode chars", "cw chars", "CWChars", "cw_chars", "cw-chars", "CW_Mode_Chars", "cw-mode-chars",
+        ] {
+            let parsed = parse_lesson(&format!("[{key} = \"K, M\"]\nKM"));
+            assert_eq!(parsed.cw_chars, v(&["K", "M"]), "key {key}");
+        }
+        for key in [
+            "Flash mode chars", "FLASH CHARS", "FlashChars", "flash_chars", "flash-chars",
+            "flash_mode_chars", "Flash-Mode-Chars",
+        ] {
+            let parsed = parse_lesson(&format!("[{key} \"R Q\"]\nRQ"));
+            assert_eq!(parsed.flash_chars, v(&["R", "Q"]), "key {key}");
+        }
+    }
+
+    #[test]
+    fn flash_chars_keeps_the_comma_character() {
+        let parsed = parse_lesson("[Flash Chars = \",\"]\n,");
+        assert_eq!(parsed.flash_chars, v(&[","]));
+        let parsed = parse_lesson("[CW Chars = \"Y, ,, V\"]\nY");
+        assert_eq!(parsed.cw_chars, v(&["Y", ",", "V"]));
+    }
+
+    #[test]
+    fn later_selective_tag_wins_for_a_character() {
+        let parsed = parse_lesson("[Flash Chars = \"R Q\"]\n[CW Chars = \"Q\"]\nRQ");
+        assert_eq!(parsed.flash_chars, v(&["R"]));
+        assert_eq!(parsed.cw_chars, v(&["Q"]));
+    }
+
+    #[test]
+    fn quoted_tags_still_parse_as_before() {
+        let parsed = parse_lesson("[Title = \"Koch Lesson 1: K & M\"]\n[Author \"MorseSight\"]\n[Mode = \"cw only\"]\nKM");
+        assert_eq!(parsed.title.as_deref(), Some("Koch Lesson 1: K & M"));
+        assert_eq!(parsed.meta.get("author").map(String::as_str), Some("MorseSight"));
+        assert_eq!(parsed.mode.as_deref(), Some("cw"));
+        let parsed = parse_lesson("[help]\nK is dah-di-dah.\n[/help]\nK");
+        assert_eq!(parsed.help_cues.len(), 1);
     }
 }
