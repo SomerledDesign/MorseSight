@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 26: Add Z"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z"]
+[Mode = "flash"]
+[Gap = "375"]
+[Level = "26"]
+[Help = "Lesson 26 adds Z (dah-dah-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+K Z L 5 L Z Z N J
+
+[Help = "Short groups first, then longer ones. Keep Z (dah-dah-di-dit) clear from the characters you already know."]
+
+/ 0 W Q Z S S Z V I , T Z L /
+
+[Help = "When Z (dah-dah-di-dit) sounds familiar, open Lesson 27 and add H (di-di-di-dit)."]

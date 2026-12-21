@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 42: Add HH"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6, X, BT, AS, HH"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "42"]
+[Help = "Lesson 42 adds HH, the prosign (di-di-di-di-di-di-di-dit), sent as one character. It is written as <HH>."]
+
+<HH> O 5 G <HH> ? Y <HH> B
+
+[Help = "Short groups first, then longer ones. Keep HH (di-di-di-di-di-di-di-dit) clear from the characters you already know."]
+
+W V <BT> <HH> 4 0 M U <HH> F D <HH> 2 N N
+
+[Help = "When HH (di-di-di-di-di-di-di-dit) sounds familiar, open Lesson 43 and add AR (di-dah-di-dah-dit)."]

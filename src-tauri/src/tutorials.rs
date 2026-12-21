@@ -119,9 +119,10 @@ mod tests {
         let dir = repo_tutorials();
         assert!(dir.is_dir(), "tutorials directory missing: {}", dir.display());
         let lessons = list_tutorials(&dir, None);
-        assert!(
-            lessons.len() >= 10,
-            "expected at least 10 starter lessons, got {}",
+        assert_eq!(
+            lessons.len(),
+            43,
+            "expected all 43 Koch lessons, got {}",
             lessons.len()
         );
         assert_eq!(lessons[0].lesson, Some(1));
@@ -187,5 +188,42 @@ mod tests {
         let lessons = list_tutorials(&bundled, Some(media.path()));
         assert!(lessons.iter().any(|lesson| lesson.title == "Custom extra"));
         assert!(lessons.iter().any(|lesson| lesson.source == "media"));
+    }
+    #[test]
+    fn koch_ladder_follows_koch_order() {
+        let order = [
+            "K", "M", "R", "S", "U", "A", "P", "T", "L", "O", "W", "I", ".", "N", "J", "E", "F",
+            "0", "Y", ",", "V", "G", "5", "/", "Q", "9", "Z", "H", "3", "8", "B", "?", "4", "2",
+            "7", "C", "1", "D", "6", "X", "BT", "AS", "HH", "AR",
+        ];
+        let lessons = list_tutorials(&repo_tutorials(), None);
+        assert_eq!(lessons.len(), 43);
+        for (index, lesson) in lessons.iter().enumerate() {
+            let number = index as u32 + 1;
+            assert_eq!(lesson.lesson, Some(number), "lesson order at {number}");
+            let expected: Vec<String> = order[..index + 2].iter().map(|s| s.to_string()).collect();
+            assert_eq!(lesson.chars, expected, "lesson {number} chars");
+            let raw = fs::read_to_string(&lesson.path).unwrap();
+            let parsed = parse_lesson(&raw);
+            assert!(!parsed.tokens.is_empty(), "lesson {number} has no practice text");
+            assert!(parsed.help_cues.len() >= 3, "lesson {number} needs opening, mid, and closing help");
+            assert!(parsed.mode.is_some(), "lesson {number} has no mode");
+            assert!(parsed.gap_ms.is_some(), "lesson {number} has no gap");
+            let introduced = order[index + 1];
+            let spoken = crate::spoken::spoken_for(introduced).unwrap();
+            assert!(
+                parsed.help_cues[0].text.contains(&spoken),
+                "lesson {number} opening help should say {introduced} as {spoken}"
+            );
+            for cue in &parsed.help_cues {
+                assert!(
+                    !cue.text.contains(['•', '·', '—', '–']) && !cue.text.contains(".-") && !cue.text.contains("-.") && !cue.text.contains(".."),
+                    "lesson {number} help has a visual mark: {}",
+                    cue.text
+                );
+            }
+            assert!(!lesson.title.contains(['—', '–']), "lesson {number} title has a dash");
+        }
+        assert_eq!(lessons[42].chars.len(), 44);
     }
 }

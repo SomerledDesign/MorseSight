@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 11: Add I"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I"]
+[Mode = "flash"]
+[Gap = "450"]
+[Level = "11"]
+[Help = "Lesson 11 adds I (di-dit). Listen for its whole rhythm and name it as one sound."]
+
+A I K R I T W I L
+
+[Help = "Short groups first, then longer ones. Keep I (di-dit) clear from the characters you already know."]
+
+R M T I U O M A I M O I T K T
+
+[Help = "When I (di-dit) sounds familiar, open Lesson 12 and add period . (di-dah-di-dah-di-dah)."]

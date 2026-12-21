@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 27: Add H"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H"]
+[Mode = "flash"]
+[Gap = "370"]
+[Level = "27"]
+[Help = "Lesson 27 adds H (di-di-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+K S H H E T , H 5
+
+[Help = "Short groups first, then longer ones. Keep H (di-di-di-dit) clear from the characters you already know."]
+
+H V F Q M F Z F M H Y 9 H L I
+
+[Help = "When H (di-di-di-dit) sounds familiar, open Lesson 28 and add 3 (di-di-di-dah-dah)."]

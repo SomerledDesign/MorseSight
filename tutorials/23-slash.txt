@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 23: Add slash /"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /"]
+[Mode = "flash"]
+[Gap = "390"]
+[Level = "23"]
+[Help = "Lesson 23 adds slash / (dah-di-di-dah-dit). Listen for its whole rhythm and name it as one sound."]
+
+E / J / N O V / I
+
+[Help = "Short groups first, then longer ones. Keep slash / (dah-di-di-dah-dit) clear from the characters you already know."]
+
+I . N L / L / S V F P F / P S
+
+[Help = "When slash / (dah-di-di-dah-dit) sounds familiar, open Lesson 24 and add Q (dah-dah-di-dah)."]

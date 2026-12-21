@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 39: Add X"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6, X"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "39"]
+[Help = "Lesson 39 adds X (dah-di-di-dah). Listen for its whole rhythm and name it as one sound."]
+
+X . P X 9 P X M O
+
+[Help = "Short groups first, then longer ones. Keep X (dah-di-di-dah) clear from the characters you already know."]
+
+T / M X 2 X 7 0 P Z V 3 X P J
+
+[Help = "When X (dah-di-di-dah) sounds familiar, open Lesson 40 and add BT (dah-di-di-di-dah)."]

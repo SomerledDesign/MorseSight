@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 40: Add BT"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6, X, BT"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "40"]
+[Help = "Lesson 40 adds BT, the prosign (dah-di-di-di-dah), sent as one character. It is written as <BT>."]
+
+, I <BT> <BT> / 0 F <BT> V
+
+[Help = "Short groups first, then longer ones. Keep BT (dah-di-di-di-dah) clear from the characters you already know."]
+
+6 <BT> 6 Q . <BT> M 2 Y G Z / 3 D <BT>
+
+[Help = "When BT (dah-di-di-di-dah) sounds familiar, open Lesson 41 and add AS (di-dah-di-di-dit)."]

@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 21: Add G"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G"]
+[Mode = "flash"]
+[Gap = "400"]
+[Level = "21"]
+[Help = "Lesson 21 adds G (dah-dah-dit). Listen for its whole rhythm and name it as one sound."]
+
+F F G T G 0 , N G
+
+[Help = "Short groups first, then longer ones. Keep G (dah-dah-dit) clear from the characters you already know."]
+
+N W G S J A N G Y K W V K G ,
+
+[Help = "When G (dah-dah-dit) sounds familiar, open Lesson 22 and add 5 (di-di-di-di-dit)."]

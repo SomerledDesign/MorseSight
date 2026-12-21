@@ -226,9 +226,44 @@ fn legacy_help_line(trimmed: &str) -> Option<String> {
     }
 }
 
+const COMMA_MARK: &str = "\u{1}";
+
+fn protect_comma_characters(rest: &str) -> String {
+    let chars: Vec<char> = rest.chars().collect();
+    let mut out = String::new();
+    let mut expect_entry = true;
+    for (index, ch) in chars.iter().enumerate() {
+        if ch.is_whitespace() {
+            out.push(*ch);
+            continue;
+        }
+        if *ch == ',' {
+            let next_ends_entry = chars
+                .get(index + 1)
+                .map(|next| *next == ',' || next.is_whitespace())
+                .unwrap_or(true);
+            if expect_entry && next_ends_entry {
+                out.push_str(COMMA_MARK);
+                expect_entry = false;
+            } else {
+                out.push(',');
+                expect_entry = true;
+            }
+            continue;
+        }
+        out.push(*ch);
+        expect_entry = false;
+    }
+    out
+}
+
 fn parse_char_list(rest: &str) -> Vec<String> {
     let mut chars = Vec::new();
-    for part in rest.split(|ch: char| ch == ',' || ch.is_whitespace()) {
+    // Commas normally separate entries, but the comma is also a Koch character.
+    // In "Y, ,, V" the comma that follows a separator comma is the character itself.
+    let protected = protect_comma_characters(rest);
+    for part in protected.split(|ch: char| ch == ',' || ch.is_whitespace()) {
+        let part = if part == COMMA_MARK { "," } else { part };
         let part = part.trim();
         if part.is_empty() {
             continue;
@@ -267,9 +302,16 @@ fn parse_char_list(rest: &str) -> Vec<String> {
 }
 
 fn parse_mode(rest: &str) -> Option<String> {
-    match rest.trim().to_ascii_lowercase().as_str() {
-        "flash" | "luka" | "luka-flash" => Some("flash".into()),
-        "cw" | "cw-only" | "cwonly" => Some("cw".into()),
+    // Forgiving: case-insensitive, and spaces, hyphens, and underscores are ignored,
+    // so "CW", "cw only", "CW-Only", "cw_only", and "cwonly" all mean CW only.
+    let normalized: String = rest
+        .chars()
+        .filter(|ch| !ch.is_whitespace() && *ch != '-' && *ch != '_')
+        .collect::<String>()
+        .to_ascii_lowercase();
+    match normalized.as_str() {
+        "flash" | "luka" | "lukaflash" => Some("flash".into()),
+        "cw" | "cwonly" => Some("cw".into()),
         _ => None,
     }
 }
@@ -378,5 +420,25 @@ mod tests {
             vec!["K", "M", " ", "M", "K", " ", "M", "M"]
         );
         assert!(parsed.skipped.is_empty());
+    }
+    #[test]
+    fn forgiving_mode_values_select_cw_only_or_flash() {
+        for value in ["cw", "CW", "cw only", "CW Only", "cw-only", "CW-ONLY", "cw_only", "cwonly", "CWONLY"] {
+            let text = format!("[Mode = \"{}\"]\nKM", value);
+            assert_eq!(parse_lesson(&text).mode.as_deref(), Some("cw"), "mode {value}");
+        }
+        for value in ["flash", "FLASH", "luka", "Luka", "luka flash", "Luka Flash", "luka-flash", "luka_flash"] {
+            let text = format!("[Mode \"{}\"]\nKM", value);
+            assert_eq!(parse_lesson(&text).mode.as_deref(), Some("flash"), "mode {value}");
+        }
+        assert_eq!(parse_lesson("[Mode = \"party\"]\nKM").mode, None);
+    }
+
+    #[test]
+    fn chars_list_keeps_the_comma_character() {
+        let parsed = parse_lesson("[Chars = \"K, M, ., Y, ,, V\"]\nKM");
+        assert_eq!(parsed.chars, vec!["K", "M", ".", "Y", ",", "V"]);
+        let parsed = parse_lesson("[Chars = \",, K\"]\nK");
+        assert_eq!(parsed.chars, vec![",", "K"]);
     }
 }

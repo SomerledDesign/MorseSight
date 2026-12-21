@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 19: Add comma ,"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,"]
+[Mode = "flash"]
+[Gap = "410"]
+[Level = "19"]
+[Help = "Lesson 19 adds comma , (dah-dah-di-di-dah-dah). Listen for its whole rhythm and name it as one sound."]
+
+, W P T J , 0 , O
+
+[Help = "Short groups first, then longer ones. Keep comma , (dah-dah-di-di-dah-dah) clear from the characters you already know."]
+
+, O L T L I N , A J E , M S E
+
+[Help = "When comma , (dah-dah-di-di-dah-dah) sounds familiar, open Lesson 20 and add V (di-di-di-dah)."]

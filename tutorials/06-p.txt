@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 6 — Add P"]
+[Title = "Koch Lesson 6: Add P"]
 [Author = "MorseSight"]
 [Chars = "K, M, R, S, U, A, P"]
 [Mode = "flash"]
@@ -7,6 +7,9 @@
 [Help = "Lesson 6 adds P (di-dah-dah-dit). Hold the two dah sounds in the middle."]
 
 PK MP RP AP PP
+
+[Help = "Short pairs first. P (di-dah-dah-dit) holds two dah sounds in the middle."]
+
 KPA RPM APS PAR
 
 [Help = "P is longer than A. After P feels steady, Lesson 7 adds T (dah)."]

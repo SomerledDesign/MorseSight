@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 9 — Add O"]
+[Title = "Koch Lesson 9: Add O"]
 [Author = "MorseSight"]
 [Chars = "K, M, R, S, U, A, P, T, L, O"]
 [Mode = "flash"]
@@ -7,6 +7,9 @@
 [Help = "Lesson 9 adds O (dah-dah-dah). Count three dah sounds and keep the last one full."]
 
 OK MO RO AO TO LO OO
+
+[Help = "Short pairs first. O (dah-dah-dah) is three dah sounds, longer than M (dah-dah)."]
+
 KOM LOT PRO OAK
 
 [Help = "O is three dahs, longer than M. Lesson 10 adds W (di-dah-dah)."]

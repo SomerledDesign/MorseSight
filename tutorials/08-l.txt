@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 8 — Add L"]
+[Title = "Koch Lesson 8: Add L"]
 [Author = "MorseSight"]
 [Chars = "K, M, R, S, U, A, P, T, L"]
 [Mode = "flash"]
@@ -7,6 +7,9 @@
 [Help = "Lesson 8 adds L (di-dah-di-dit). The dah sits second, then two dits close it."]
 
 LK ML RL AL TL LL
+
+[Help = "Short pairs first. L (di-dah-di-dit) has one more dit at the end than R (di-dah-dit)."]
+
 KLT PAL RUL LAM
 
 [Help = "R is di-dah-dit; L is di-dah-di-dit. Lesson 9 adds O (dah-dah-dah)."]

@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 10 — Add W"]
+[Title = "Koch Lesson 10: Add W"]
 [Author = "MorseSight"]
 [Chars = "K, M, R, S, U, A, P, T, L, O, W"]
 [Mode = "flash"]
@@ -7,6 +7,9 @@
 [Help = "Lesson 10 adds W (di-dah-dah). It starts like A (di-dah), then adds one more dah."]
 
 WK MW RW AW TW LW WW
+
+[Help = "Short pairs first. W (di-dah-dah) starts like A (di-dah), then adds one more dah."]
+
 KWA ROW LAW WOK
 
 [Help = "You now have the opening Koch set through W (di-dah-dah). Replay any earlier lesson that still feels slow."]

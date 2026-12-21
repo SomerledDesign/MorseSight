@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 25: Add 9"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9"]
+[Mode = "flash"]
+[Gap = "380"]
+[Level = "25"]
+[Help = "Lesson 25 adds 9 (dah-dah-dah-dah-dit). Listen for its whole rhythm and name it as one sound."]
+
+9 M M I T 9 T 9 /
+
+[Help = "Short groups first, then longer ones. Keep 9 (dah-dah-dah-dah-dit) clear from the characters you already know."]
+
+9 I U / O G 9 W 0 V 9 G O Q 5
+
+[Help = "When 9 (dah-dah-dah-dah-dit) sounds familiar, open Lesson 26 and add Z (dah-dah-di-dit)."]

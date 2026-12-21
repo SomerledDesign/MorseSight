@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 28: Add 3"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3"]
+[Mode = "flash"]
+[Gap = "365"]
+[Level = "28"]
+[Help = "Lesson 28 adds 3 (di-di-di-dah-dah). Listen for its whole rhythm and name it as one sound."]
+
+J , 3 L Q 3 P J 3
+
+[Help = "Short groups first, then longer ones. Keep 3 (di-di-di-dah-dah) clear from the characters you already know."]
+
+3 H P K K 3 Q 9 V V 3 P Y R R
+
+[Help = "When 3 (di-di-di-dah-dah) sounds familiar, open Lesson 29 and add 8 (dah-dah-dah-di-dit)."]

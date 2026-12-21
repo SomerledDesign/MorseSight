@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isProsign, spokenFor } from "./morse";
+import { mergePracticeView, practiceView } from "./pgn";
 import { DockableBox } from "./toolbox";
 import type {
   Bootstrap,
@@ -32,6 +33,8 @@ const nowSound = document.querySelector<HTMLSpanElement>("#now-sound")!;
 const nowClip = document.querySelector<HTMLSpanElement>("#now-clip")!;
 const nowQueue = document.querySelector<HTMLSpanElement>("#now-queue")!;
 const queueInput = document.querySelector<HTMLTextAreaElement>("#queue-input")!;
+const queueClean = document.querySelector<HTMLTextAreaElement>("#queue-clean")!;
+const sourceToggle = document.querySelector<HTMLButtonElement>("#source-toggle")!;
 const queueView = document.querySelector<HTMLDivElement>("#queue-view")!;
 const skipNote = document.querySelector<HTMLSpanElement>("#skip-note")!;
 const highlightToggle = document.querySelector<HTMLInputElement>("#highlight-toggle")!;
@@ -70,6 +73,30 @@ let mediaSource: MediaElementAudioSourceNode | null = null;
 let tutorials: TutorialInfo[] = [];
 let helpCues: HelpCue[] = [];
 let activeTutorialPath: string | null = null;
+let sourceView = false;
+
+
+/** Replace the full lesson source (tags included) and refresh both queue views. */
+function setSourceText(text: string) {
+  queueInput.value = text;
+  queueClean.value = practiceView(text);
+}
+
+function renderSourceToggle() {
+  sourceToggle.setAttribute("aria-pressed", String(sourceView));
+  sourceToggle.classList.toggle("on", sourceView);
+  sourceToggle.title = sourceView
+    ? "Back to the clean practice text"
+    : "Show the raw lesson file with its tags";
+  queueInput.classList.toggle("hidden", !sourceView);
+  queueClean.classList.toggle("hidden", sourceView);
+}
+
+function looksLikeLessonSource(text: string): boolean {
+  return text
+    .split(/\r?\n/)
+    .some((line) => line.trim().startsWith("[") || line.trim().startsWith("#"));
+}
 
 function currentPack(): SpeedPack | undefined {
   return scan.speeds.find((pack) => pack.id === settings.speed) ?? scan.speeds[0];
@@ -118,7 +145,9 @@ function renderTutorials() {
     title.textContent = lesson.title;
     const chars = document.createElement("span");
     chars.className = "chars";
-    chars.textContent = lesson.chars.join(" ");
+    const newest = lesson.lesson === 1 ? lesson.chars.join(" ") : lesson.chars[lesson.chars.length - 1];
+    chars.textContent = newest ?? "";
+    chars.title = lesson.chars.join(" ");
     button.append(num, title, chars);
     button.addEventListener("click", () => void loadTutorial(lesson.path));
     trainingListEl.append(button);
@@ -576,7 +605,7 @@ async function applyLessonParse(parse: LessonParse, armChars: boolean) {
 
 async function loadTextPath(path: string) {
   const text = await invoke<string>("read_text_file", { path });
-  queueInput.value = text;
+  setSourceText(text);
   currentIndex = 0;
   activeTutorialPath = path;
   const parse = await invoke<LessonParse>("parse_lesson_text", { text });
@@ -588,7 +617,7 @@ async function loadTextPath(path: string) {
 
 async function loadTutorial(path: string) {
   const loaded = await invoke<LoadedTutorial>("load_tutorial", { path });
-  queueInput.value = loaded.text;
+  setSourceText(loaded.text);
   currentIndex = 0;
   activeTutorialPath = loaded.info.path;
   await applyLessonParse(loaded.parse, true);
@@ -620,7 +649,7 @@ async function generateGroup() {
       groupCount: Number(groupCountEl.value),
       groupSize: Number(groupSizeEl.value),
     });
-    queueInput.value = text;
+    setSourceText(text);
     currentIndex = 0;
     await refreshTokens();
     schedulePersist();
@@ -653,7 +682,8 @@ async function boot() {
     storageKey: "morsesight.trainingBox",
   });
   renderTutorials();
-  queueInput.value = settings.queueText;
+  setSourceText(settings.queueText);
+  renderSourceToggle();
   gapSlider.value = String(settings.gapMs);
   gapReadout.textContent = `${settings.gapMs} ms`;
   highlightToggle.checked = settings.highlight;
@@ -708,8 +738,28 @@ async function boot() {
   groupSizeEl.addEventListener("change", schedulePersist);
   queueInput.addEventListener("input", () => {
     currentIndex = 0;
+    queueClean.value = practiceView(queueInput.value);
     void refreshTokens();
     schedulePersist();
+  });
+
+  queueClean.addEventListener("input", () => {
+    currentIndex = 0;
+    if (looksLikeLessonSource(queueClean.value)) {
+      // Pasted or typed lesson source: keep its tags, but stay in the clean view.
+      queueInput.value = queueClean.value;
+      queueClean.value = practiceView(queueInput.value);
+    } else {
+      queueInput.value = mergePracticeView(queueInput.value, queueClean.value);
+    }
+    void refreshTokens();
+    schedulePersist();
+  });
+
+  sourceToggle.addEventListener("click", () => {
+    sourceView = !sourceView;
+    if (!sourceView) queueClean.value = practiceView(queueInput.value);
+    renderSourceToggle();
   });
 
   window.addEventListener("keydown", (event) => {
@@ -738,7 +788,7 @@ async function boot() {
     const text = event.clipboardData?.getData("text");
     if (!text) return;
     event.preventDefault();
-    queueInput.value = text;
+    setSourceText(text);
     currentIndex = 0;
     void refreshTokens();
     schedulePersist();

@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 1 — K & M"]
+[Title = "Koch Lesson 1: K & M"]
 [Author = "MorseSight"]
 [Chars = "K, M"]
 [Mode = "flash"]

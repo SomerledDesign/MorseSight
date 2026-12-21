@@ -678,3 +678,48 @@ textarea {
 .drop-target {
   outline: 1px solid var(--amber);
 }
+
+.queue-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button.source-toggle {
+  min-height: 22px;
+  padding: 0 7px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  border-color: var(--hairline);
+}
+
+button.source-toggle.on {
+  border-color: var(--amber-dim);
+  color: var(--amber);
+}
+
+.tool-dock {
+  flex: 0 1 300px;
+}
+
+.tool-box.floating {
+  height: 440px;
+  max-height: calc(100vh - 24px);
+  resize: vertical;
+  overflow: hidden;
+}
+
+.training-list {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.lesson {
+  min-height: 28px;
+  padding: 2px 8px;
+  flex: 0 0 auto;
+}
+
+.lesson .chars {
+  max-width: none;
+}

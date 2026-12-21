@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 32: Add 4"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "32"]
+[Help = "Lesson 32 adds 4 (di-di-di-di-dah). Listen for its whole rhythm and name it as one sound."]
+
+Q 4 W N 8 4 4 S /
+
+[Help = "Short groups first, then longer ones. Keep 4 (di-di-di-di-dah) clear from the characters you already know."]
+
+. , Q Z 4 / F 4 R F 4 U 5 R H
+
+[Help = "When 4 (di-di-di-di-dah) sounds familiar, open Lesson 33 and add 2 (di-di-dah-dah-dah)."]

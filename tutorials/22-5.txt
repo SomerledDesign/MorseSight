@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 22: Add 5"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5"]
+[Mode = "flash"]
+[Gap = "395"]
+[Level = "22"]
+[Help = "Lesson 22 adds 5 (di-di-di-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+U 5 , R . 5 5 R I
+
+[Help = "Short groups first, then longer ones. Keep 5 (di-di-di-di-dit) clear from the characters you already know."]
+
+N M L 5 L W S U 5 G M U 5 A M
+
+[Help = "When 5 (di-di-di-di-dit) sounds familiar, open Lesson 23 and add slash / (dah-di-di-dah-dit)."]

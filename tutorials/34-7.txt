@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 34: Add 7"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "34"]
+[Help = "Lesson 34 adds 7 (dah-dah-di-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+7 A A Q 7 J J 7 /
+
+[Help = "Short groups first, then longer ones. Keep 7 (dah-dah-di-di-dit) clear from the characters you already know."]
+
+M 7 S Y 8 B 7 L T J 7 Q 8 5 R
+
+[Help = "When 7 (dah-dah-di-di-dit) sounds familiar, open Lesson 35 and add C (dah-di-dah-dit)."]

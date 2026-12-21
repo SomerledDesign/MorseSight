@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 29: Add 8"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8"]
+[Mode = "flash"]
+[Gap = "360"]
+[Level = "29"]
+[Help = "Lesson 29 adds 8 (dah-dah-dah-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+, O 8 F A 8 0 8 F
+
+[Help = "Short groups first, then longer ones. Keep 8 (dah-dah-dah-di-dit) clear from the characters you already know."]
+
+8 L Q . I L I L N 8 8 W F J 5
+
+[Help = "When 8 (dah-dah-dah-di-dit) sounds familiar, open Lesson 30 and add B (dah-di-di-dit)."]

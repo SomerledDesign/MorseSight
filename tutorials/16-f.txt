@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 16: Add F"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F"]
+[Mode = "flash"]
+[Gap = "425"]
+[Level = "16"]
+[Help = "Lesson 16 adds F (di-di-dah-dit). Listen for its whole rhythm and name it as one sound."]
+
+I . F A F I M J F
+
+[Help = "Short groups first, then longer ones. Keep F (di-di-dah-dit) clear from the characters you already know."]
+
+E F . A E A S F W W I W I O F
+
+[Help = "When F (di-di-dah-dit) sounds familiar, open Lesson 17 and add 0 (dah-dah-dah-dah-dah)."]

@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 43: Add AR"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6, X, BT, AS, HH, AR"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "43"]
+[Help = "Lesson 43 adds AR, the prosign (di-dah-di-dah-dit), sent as one character. It is written as <AR>."]
+
+D <AR> V E <AR> J R <AR> <HH>
+
+[Help = "Short groups first, then longer ones. Keep AR (di-dah-di-dah-dit) clear from the characters you already know."]
+
+<AR> J 8 F Y Q H V <AS> <AR> <AR> <BT> Y X O
+
+[Help = "You now have every Koch character through AR (di-dah-di-dah-dit). Replay any lesson that still feels slow, or switch to CW only for sound alone."]

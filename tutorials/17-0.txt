@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 17: Add 0"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0"]
+[Mode = "flash"]
+[Gap = "420"]
+[Level = "17"]
+[Help = "Lesson 17 adds 0 (dah-dah-dah-dah-dah). Listen for its whole rhythm and name it as one sound."]
+
+0 N P I 0 S L 0 O
+
+[Help = "Short groups first, then longer ones. Keep 0 (dah-dah-dah-dah-dah) clear from the characters you already know."]
+
+F N E W 0 0 J R E R 0 L J U F
+
+[Help = "When 0 (dah-dah-dah-dah-dah) sounds familiar, open Lesson 18 and add Y (dah-di-dah-dah)."]

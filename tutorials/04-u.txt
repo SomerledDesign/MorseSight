@@ -1,4 +1,4 @@
-[Title = "Koch Lesson 4 — Add U"]
+[Title = "Koch Lesson 4: Add U"]
 [Author = "MorseSight"]
 [Chars = "K, M, R, S, U"]
 [Mode = "flash"]
@@ -7,6 +7,9 @@
 [Help = "Lesson 4 adds U (di-di-dah). It starts like S, then finishes on a dah."]
 
 UK MU RU SU UU
+
+[Help = "Short pairs first. Wait for the ending of U (di-di-dah) before naming it."]
+
 KMU RUS USK MUR
 
 [Help = "Wait for the ending of U (di-di-dah). Lesson 5 adds A (di-dah)."]

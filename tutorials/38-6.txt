@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 38: Add 6"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "38"]
+[Help = "Lesson 38 adds 6 (dah-di-di-di-dit). Listen for its whole rhythm and name it as one sound."]
+
+6 U F 6 / ? 6 8 O
+
+[Help = "Short groups first, then longer ones. Keep 6 (dah-di-di-di-dit) clear from the characters you already know."]
+
+R 6 Y 0 A C U 6 4 ? 9 B V U 6
+
+[Help = "When 6 (dah-di-di-di-dit) sounds familiar, open Lesson 39 and add X (dah-di-di-dah)."]

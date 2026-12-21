@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 41: Add AS"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y, ,, V, G, 5, /, Q, 9, Z, H, 3, 8, B, ?, 4, 2, 7, C, 1, D, 6, X, BT, AS"]
+[Mode = "flash"]
+[Gap = "350"]
+[Level = "41"]
+[Help = "Lesson 41 adds AS, the prosign (di-dah-di-di-dit), sent as one character. It is written as <AS>."]
+
+3 <AS> 8 <AS> N A U Q <AS>
+
+[Help = "Short groups first, then longer ones. Keep AS (di-dah-di-di-dit) clear from the characters you already know."]
+
+<AS> O 8 8 J 8 6 2 T <AS> <BT> <AS> <BT> 1 1
+
+[Help = "When AS (di-dah-di-di-dit) sounds familiar, open Lesson 42 and add HH (di-di-di-di-di-di-di-dit)."]

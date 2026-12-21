@@ -51,9 +51,7 @@
                 <button id="training-dock-toggle" class="ghost" type="button">FLOAT</button>
               </header>
               <div id="training-list" class="training-list" role="list"></div>
-              <p class="syntax-hint">
-                PGN, = optional: [Help = "K is dah-di-dah."] [Title "Koch Lesson 1"]. Never sent.
-              </p>
+              <p class="syntax-hint">Koch lessons in order. Pick one to load it into the queue.</p>
             </section>
           </div>
         </aside>
@@ -88,7 +86,10 @@
         <aside class="panel queue-panel">
           <div class="panel-head">
             <span>QUEUE WINDOW</span>
-            <span id="skip-note" class="dim"></span>
+            <span class="queue-head-tools">
+              <span id="skip-note" class="dim"></span>
+              <button id="source-toggle" class="ghost source-toggle" type="button" aria-pressed="false" title="Show the raw lesson file with its tags">SOURCE</button>
+            </span>
           </div>
           <div class="queue-tools">
             <button id="load-txt" type="button">LOAD TXT</button>
@@ -98,7 +99,8 @@
             <label>GROUPS <input id="group-count" type="number" min="1" max="24" value="5" /></label>
             <label>SIZE <input id="group-size" type="number" min="1" max="12" value="5" /></label>
           </div>
-          <textarea id="queue-input" spellcheck="false" placeholder="Type, paste, drop a .txt, or generate groups. Prosigns: &lt;BT&gt; &lt;AR&gt;. Directives: [Help = &quot;...&quot;]"></textarea>
+          <textarea id="queue-clean" spellcheck="false" placeholder="Type, paste, drop a .txt, or generate groups. Prosigns: &lt;BT&gt; &lt;AR&gt;."></textarea>
+          <textarea id="queue-input" class="hidden" spellcheck="false" placeholder="Raw lesson source with PGN tags. Tags are never sent."></textarea>
           <div id="queue-view" class="queue-view" aria-live="polite"></div>
           <label class="check">
             <input id="highlight-toggle" type="checkbox" checked />
@@ -109,7 +111,7 @@
 
       <section class="help-bar" id="help-bar" aria-live="polite">
         <span class="k">HELP</span>
-        <span id="help-text">Load a Koch lesson or add [Help = "..."] to a practice file.</span>
+        <span id="help-text">Load a Koch lesson, or type practice text into the queue.</span>
       </section>
 
       <footer class="rail rail-bottom">

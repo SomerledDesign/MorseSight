@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 18: Add Y"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, I, ., N, J, E, F, 0, Y"]
+[Mode = "flash"]
+[Gap = "415"]
+[Level = "18"]
+[Help = "Lesson 18 adds Y (dah-di-dah-dah). Listen for its whole rhythm and name it as one sound."]
+
+. . Y T Y W T A Y
+
+[Help = "Short groups first, then longer ones. Keep Y (dah-di-dah-dah) clear from the characters you already know."]
+
+N Y S . 0 U Y . M Y N Y . I S
+
+[Help = "When Y (dah-di-dah-dah) sounds familiar, open Lesson 19 and add comma , (dah-dah-di-di-dah-dah)."]
