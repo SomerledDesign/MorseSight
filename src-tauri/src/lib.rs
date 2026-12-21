@@ -1,11 +1,14 @@
 mod filename;
 mod generator;
+mod lesson;
 mod media;
 mod settings;
 mod tokenizer;
+mod tutorials;
 
 use filename::{canonical_symbol, BASE_SYMBOLS};
 use generator::generate_groups;
+use lesson::{parse_lesson, LessonParse};
 use media::{resolve_clip, scan_media_root, MediaScan, ResolvedClip};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
@@ -15,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
 use tokenizer::{tokenize, TokenizeResult};
+use tutorials::{bundled_tutorials_dir, list_tutorials, TutorialInfo};
 
 struct AppState {
     settings: Mutex<Settings>,
@@ -26,16 +30,27 @@ struct Bootstrap {
     settings: Settings,
     scan: MediaScan,
     base_symbols: Vec<String>,
+    tutorials: Vec<TutorialInfo>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LoadedTutorial {
+    info: TutorialInfo,
+    text: String,
+    parse: LessonParse,
 }
 
 #[tauri::command]
 fn bootstrap(app: AppHandle, state: State<AppState>) -> Result<Bootstrap, String> {
     let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
     let scan = current_scan(&app, &settings)?;
+    let tutorials = current_tutorials(&app, &settings)?;
     Ok(Bootstrap {
         settings,
         scan,
         base_symbols: BASE_SYMBOLS.iter().map(|s| (*s).to_string()).collect(),
+        tutorials,
     })
 }
 
@@ -109,6 +124,52 @@ fn tokenize_text(text: String) -> TokenizeResult {
 }
 
 #[tauri::command]
+fn parse_lesson_text(text: String) -> LessonParse {
+    parse_lesson(&text)
+}
+
+#[tauri::command]
+fn list_training_files(app: AppHandle, state: State<AppState>) -> Result<Vec<TutorialInfo>, String> {
+    let settings = state.settings.lock().map_err(|e| e.to_string())?.clone();
+    current_tutorials(&app, &settings)
+}
+
+#[tauri::command]
+fn load_tutorial(path: String) -> Result<LoadedTutorial, String> {
+    let file = PathBuf::from(&path);
+    if !file.is_file() {
+        return Err(format!("Tutorial not found: {path}"));
+    }
+    let text = fs::read_to_string(&file).map_err(|e| e.to_string())?;
+    let parse = parse_lesson(&text);
+    let file_name = file
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.clone());
+    let lesson = file_name
+        .chars()
+        .take_while(|ch| ch.is_ascii_digit())
+        .collect::<String>()
+        .parse()
+        .ok();
+    Ok(LoadedTutorial {
+        info: TutorialInfo {
+            id: path.clone(),
+            path,
+            lesson,
+            title: parse
+                .title
+                .clone()
+                .unwrap_or_else(|| file_name.clone()),
+            chars: parse.chars.clone(),
+            source: "file".into(),
+        },
+        text,
+        parse,
+    })
+}
+
+#[tauri::command]
 fn generate_group(
     active: Vec<String>,
     trouble: Vec<String>,
@@ -164,6 +225,19 @@ fn media_root_for(app: &AppHandle, settings: &Settings) -> Result<(PathBuf, bool
         }
     }
     Ok((demo_media_dir(app)?, true))
+}
+
+fn current_tutorials(app: &AppHandle, settings: &Settings) -> Result<Vec<TutorialInfo>, String> {
+    let bundled = bundled_tutorials_dir(
+        app.path().resource_dir().ok(),
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+    );
+    let media_root = settings
+        .media_root
+        .as_ref()
+        .map(PathBuf::from)
+        .filter(|path| path.is_dir());
+    Ok(list_tutorials(&bundled, media_root.as_deref()))
 }
 
 fn demo_media_dir(app: &AppHandle) -> Result<PathBuf, String> {
@@ -225,6 +299,9 @@ pub fn run() {
             scan_media,
             resolve_clip_path,
             tokenize_text,
+            parse_lesson_text,
+            list_training_files,
+            load_tutorial,
             generate_group,
             read_text_file
         ])

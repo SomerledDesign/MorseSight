@@ -26,6 +26,10 @@ pub struct TokenizeResult {
 }
 
 pub fn tokenize(text: &str) -> TokenizeResult {
+    crate::lesson::parse_lesson(text).into()
+}
+
+pub fn tokenize_plain(text: &str) -> TokenizeResult {
     let mut tokens = Vec::new();
     let mut skipped = Vec::new();
     let mut chars = text.chars().peekable();
@@ -80,19 +84,28 @@ pub fn tokenize(text: &str) -> TokenizeResult {
     TokenizeResult { tokens, skipped }
 }
 
+impl From<crate::lesson::LessonParse> for TokenizeResult {
+    fn from(parsed: crate::lesson::LessonParse) -> Self {
+        Self {
+            tokens: parsed.tokens,
+            skipped: parsed.skipped,
+        }
+    }
+}
+
+pub fn space_token() -> Token {
+    Token {
+        kind: TokenKind::Space,
+        symbol: " ".into(),
+        display: " ".into(),
+    }
+}
+
 fn char_token(symbol: &str) -> Token {
     Token {
         kind: TokenKind::Char,
         symbol: symbol.to_string(),
         display: symbol.to_string(),
-    }
-}
-
-fn space_token() -> Token {
-    Token {
-        kind: TokenKind::Space,
-        symbol: " ".into(),
-        display: " ".into(),
     }
 }
 

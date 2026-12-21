@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 6 — Add P"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P"]
+[Mode = "flash"]
+[Gap = "500"]
+[Level = "6"]
+[Help = "Lesson 6 adds P (di-dah-dah-dit). Hold the two dah sounds in the middle."]
+
+PK MP RP AP PP
+KPA RPM APS PAR
+
+[Help = "P is longer than A. After P feels steady, Lesson 7 adds T (dah)."]

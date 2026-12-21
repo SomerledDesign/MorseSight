@@ -2,14 +2,18 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isProsign, patternFor } from "./morse";
+import { DockableBox } from "./toolbox";
 import type {
   Bootstrap,
+  HelpCue,
+  LessonParse,
+  LoadedTutorial,
   MediaScan,
   ResolvedClip,
   Settings,
   SpeedPack,
   Token,
-  TokenizeResult,
+  TutorialInfo,
 } from "./types";
 
 const appEl = document.querySelector<HTMLDivElement>("#app")!;
@@ -43,6 +47,12 @@ const generateBtn = document.querySelector<HTMLButtonElement>("#generate")!;
 const loadTxtBtn = document.querySelector<HTMLButtonElement>("#load-txt")!;
 const rackAllBtn = document.querySelector<HTMLButtonElement>("#rack-all")!;
 const rackNoneBtn = document.querySelector<HTMLButtonElement>("#rack-none")!;
+const helpTextEl = document.querySelector<HTMLSpanElement>("#help-text")!;
+const trainingListEl = document.querySelector<HTMLDivElement>("#training-list")!;
+const trainingBoxEl = document.querySelector<HTMLElement>("#training-box")!;
+const trainingDockEl = document.querySelector<HTMLElement>("#training-dock")!;
+const trainingGripEl = document.querySelector<HTMLElement>("#training-grip")!;
+const trainingToggleEl = document.querySelector<HTMLButtonElement>("#training-dock-toggle")!;
 
 let settings: Settings;
 let scan: MediaScan;
@@ -58,6 +68,9 @@ let meterTimer = 0;
 let audioCtx: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
 let mediaSource: MediaElementAudioSourceNode | null = null;
+let tutorials: TutorialInfo[] = [];
+let helpCues: HelpCue[] = [];
+let activeTutorialPath: string | null = null;
 
 function currentPack(): SpeedPack | undefined {
   return scan.speeds.find((pack) => pack.id === settings.speed) ?? scan.speeds[0];
@@ -74,6 +87,43 @@ function availableSymbols(): Set<string> {
 
 function setStatus(message: string) {
   mediaStatus.textContent = message;
+}
+
+function setHelp(message: string) {
+  helpTextEl.textContent = message;
+}
+
+function helpForIndex(index: number): string {
+  let current = "Load a Koch lesson or add [Help = \"...\"] to a practice file.";
+  for (const cue of helpCues) {
+    if (cue.atToken <= index) current = cue.text;
+  }
+  return current;
+}
+
+function renderHelp(index = currentIndex) {
+  setHelp(helpForIndex(index));
+}
+
+function renderTutorials() {
+  trainingListEl.innerHTML = "";
+  for (const lesson of tutorials) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lesson";
+    if (lesson.path === activeTutorialPath) button.classList.add("active");
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = lesson.lesson ? String(lesson.lesson).padStart(2, "0") : "·";
+    const title = document.createElement("span");
+    title.textContent = lesson.title;
+    const chars = document.createElement("span");
+    chars.className = "chars";
+    chars.textContent = lesson.chars.join(" ");
+    button.append(num, title, chars);
+    button.addEventListener("click", () => void loadTutorial(lesson.path));
+    trainingListEl.append(button);
+  }
 }
 
 function schedulePersist() {
@@ -204,6 +254,7 @@ function renderQueueView() {
     }
     queueView.append(span);
   });
+  renderHelp(currentIndex);
   const total = tokens.filter((token) => token.kind === "char").length;
   const seen = tokens.slice(0, currentIndex).filter((token) => token.kind === "char").length;
   const currentChar = tokens[currentIndex]?.kind === "char" && (playing || paused) ? 1 : 0;
@@ -211,11 +262,13 @@ function renderQueueView() {
 }
 
 async function refreshTokens() {
-  const result = await invoke<TokenizeResult>("tokenize_text", { text: queueInput.value });
+  const result = await invoke<LessonParse>("parse_lesson_text", { text: queueInput.value });
   tokens = result.tokens;
+  helpCues = result.helpCues;
   skipNote.textContent = result.skipped.length ? `SKIP ${result.skipped.join(" ")}` : "";
   if (currentIndex >= tokens.length) currentIndex = 0;
   renderQueueView();
+  renderHelp(currentIndex);
 }
 
 function showIdle() {
@@ -380,6 +433,7 @@ async function runQueue(fromIndex: number) {
 
   while (playing && id === runId && currentIndex < tokens.length) {
     const token = tokens[currentIndex];
+    renderHelp(currentIndex);
     if (token.kind === "space") {
       updateNow(null, "WORD GAP");
       await wait(Math.max(settings.gapMs * 3, 180), id);
@@ -390,6 +444,7 @@ async function runQueue(fromIndex: number) {
     }
     if (!playing || id !== runId) break;
     currentIndex += 1;
+    renderHelp(currentIndex);
   }
 
   if (id === runId) {
@@ -398,11 +453,15 @@ async function runQueue(fromIndex: number) {
     playBtn.textContent = "SPACE PLAY";
     stopMeter();
     if (currentIndex >= tokens.length) {
+      const finishedAt = tokens.length;
       currentIndex = 0;
       updateNow(null, "COMPLETE");
       showIdle();
+      renderHelp(finishedAt);
+    } else {
+      renderQueueView();
+      renderHelp(currentIndex);
     }
-    renderQueueView();
     renderRack();
   }
 }
@@ -498,14 +557,51 @@ async function chooseMediaRoot() {
   const next = await invoke<MediaScan>("set_media_root", { path: selected });
   settings.mediaRoot = selected;
   await applyScan(next);
+  await refreshTutorials();
+}
+
+async function applyLessonParse(parse: LessonParse, armChars: boolean) {
+  if (armChars && parse.chars.length) {
+    settings.active = [...parse.chars];
+    settings.trouble = settings.trouble.filter((symbol) => settings.active.includes(symbol));
+  }
+  if (parse.mode === "flash") settings.lukaFlash = true;
+  if (parse.mode === "cw") settings.lukaFlash = false;
+  if (parse.gapMs !== null) {
+    settings.gapMs = parse.gapMs;
+    gapSlider.value = String(parse.gapMs);
+    gapReadout.textContent = `${parse.gapMs} ms`;
+  }
+  renderTelemetry();
+  renderRack();
 }
 
 async function loadTextPath(path: string) {
   const text = await invoke<string>("read_text_file", { path });
   queueInput.value = text;
   currentIndex = 0;
+  activeTutorialPath = path;
+  const parse = await invoke<LessonParse>("parse_lesson_text", { text });
+  await applyLessonParse(parse, parse.chars.length > 0);
   await refreshTokens();
+  renderTutorials();
   schedulePersist();
+}
+
+async function loadTutorial(path: string) {
+  const loaded = await invoke<LoadedTutorial>("load_tutorial", { path });
+  queueInput.value = loaded.text;
+  currentIndex = 0;
+  activeTutorialPath = loaded.info.path;
+  await applyLessonParse(loaded.parse, true);
+  await refreshTokens();
+  renderTutorials();
+  schedulePersist();
+}
+
+async function refreshTutorials() {
+  tutorials = await invoke<TutorialInfo[]>("list_training_files");
+  renderTutorials();
 }
 
 async function loadTextFile() {
@@ -550,6 +646,15 @@ async function boot() {
   settings = boot.settings;
   scan = boot.scan;
   baseSymbols = boot.baseSymbols;
+  tutorials = boot.tutorials;
+  new DockableBox({
+    box: trainingBoxEl,
+    dock: trainingDockEl,
+    handle: trainingGripEl,
+    toggle: trainingToggleEl,
+    storageKey: "morsesight.trainingBox",
+  });
+  renderTutorials();
   queueInput.value = settings.queueText;
   gapSlider.value = String(settings.gapMs);
   gapReadout.textContent = `${settings.gapMs} ms`;
@@ -658,6 +763,7 @@ async function boot() {
         const next = await invoke<MediaScan>("set_media_root", { path });
         settings.mediaRoot = path;
         await applyScan(next);
+        await refreshTutorials();
       }
     } catch (error) {
       setStatus(String(error));

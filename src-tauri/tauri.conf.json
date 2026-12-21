@@ -52,7 +52,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "resources/demo-media": "demo-media"
+      "resources/demo-media": "demo-media",
+      "../tutorials": "tutorials"
     },
     "macOS": {
       "minimumSystemVersion": "10.15"

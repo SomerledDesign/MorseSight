@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 2 — Add R"]
+[Author = "MorseSight"]
+[Chars = "K, M, R"]
+[Mode = "flash"]
+[Gap = "550"]
+[Level = "2"]
+[Help = "Lesson 2 adds R (di-dah-dit). Keep K as dah-di-dah and M as dah-dah."]
+
+KR RK MR RM RR
+KMR RMK MRK RKM
+
+[Help = "Hear R as one short character, then open Lesson 3 for S (di-di-dit)."]

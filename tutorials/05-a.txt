@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 5 — Add A"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A"]
+[Mode = "flash"]
+[Gap = "500"]
+[Level = "5"]
+[Help = "Lesson 5 adds A (di-dah). Hear it as the short partner of M (dah-dah)."]
+
+AK MA RA SA UA AA
+KMA RSA UAK MAR
+
+[Help = "Keep A (di-dah) cleanly separated from the next character. Lesson 6 adds P (di-dah-dah-dit)."]

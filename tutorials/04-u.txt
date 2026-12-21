@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 4 — Add U"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U"]
+[Mode = "flash"]
+[Gap = "500"]
+[Level = "4"]
+[Help = "Lesson 4 adds U (di-di-dah). It starts like S, then finishes on a dah."]
+
+UK MU RU SU UU
+KMU RUS USK MUR
+
+[Help = "Wait for the ending of U (di-di-dah). Lesson 5 adds A (di-dah)."]

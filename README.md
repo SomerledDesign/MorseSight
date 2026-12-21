@@ -1,10 +1,10 @@
 # MorseSight
 
-Phase 0 desktop trainer for Morse code (CW). MorseSight pairs a visual glyph with a simultaneous 700 Hz CW clip so the eye and ear learn the same character together.
+Phase 1 desktop trainer for Morse code (CW). MorseSight pairs a visual glyph with a simultaneous 700 Hz CW clip so the eye and ear learn the same character together.
 
 This is a native **Tauri v2 + Rust** application with a Vite + TypeScript frontend. It is not a web app.
 
-## What Phase 0 includes
+## What Phase 1 includes
 
 - Matte-black 1280×720 video stage that blends with the black-background MP4 clips
 - Configurable MorseSight media root, speed-pack discovery (`20wpm`, `25wpm`, …), and `flash/` detection
@@ -12,6 +12,8 @@ This is a native **Tauri v2 + Rust** application with a Vite + TypeScript fronte
 - Queue window with typing, paste, `.txt` load, drag-and-drop, and weighted **Generate Group**
 - Sequential playback with `Space` start/pause, `R` replay, `L` Luka flash toggle, write-gap slider, and `Tab` focus mode
 - Initial-phase character highlight that can be turned off so the ear does the work
+- Dockable Training Box under the character rack, with starter Koch lessons
+- PGN-style lesson tags such as `[Help = "K is dah-di-dah."]`, shown in the Help bar and never sent as CW
 
 ## Media folder convention
 
@@ -122,12 +124,35 @@ cargo build
 
 Prosigns in typed or loaded text use token syntax: `<BT>`, `<AR>`, `<AS>`, `<HH>`. Spaces are inter-word pauses.
 
+## Training file syntax
+
+Starter lessons live in `tutorials/`. You can also drop your own `.txt` files into `<media_root>/tutorials/`.
+
+Use chess PGN-style tags. Tag names are case-insensitive, and `=` is optional:
+
+```text
+[Title = "Koch Lesson 1 — K & M"]
+[Author = "MorseSight"]
+[Chars = "K, M"]
+[Mode = "flash"]
+[Gap = "400"]
+[Help = "Focus on K (dah-di-dah) and M (dah-dah). Listen to the rhythm without counting."]
+[Note = "Any non-sent author note"]
+
+KM MK
+[Help = "Now switching to longer groups..."]
+KMK MKM
+```
+
+`[Title "Koch Lesson 1"]` and `[Help "Now switching to longer groups..."]` are also accepted. Unknown tags such as `[Date = "2026-12-20"]` stay metadata and are never sent. Multi-line help can still use `[help] ... [/help]`. When a help tag describes a sound, use spoken syllables such as `dit` / `dah` (`dah-di-dah`, `di-dah-dit`).
+
 ## Project layout
 
 ```text
 src/                 Vite + TypeScript operator UI
 src-tauri/           Rust backend, media commands, and Tauri config
 src-tauri/resources/demo-media/   Tiny fallback clips for A
+tutorials/           Starter Koch lesson .txt files
 ```
 
 The Rust side owns media-root persistence, speed/flash discovery, clip path resolution, tokenization, and weighted group generation. The frontend owns the instrument UI and sequential `<video>` playback. Local MP4s are served through Tauri’s asset protocol after the selected media root is allowed at runtime.

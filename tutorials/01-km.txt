@@ -1,0 +1,15 @@
+[Title = "Koch Lesson 1 — K & M"]
+[Author = "MorseSight"]
+[Chars = "K, M"]
+[Mode = "flash"]
+[Gap = "600"]
+[Level = "1"]
+[Help = "Focus on K (dah-di-dah) and M (dah-dah). Listen to the rhythm without counting."]
+
+KM MK KK MM KM
+
+[Help = "Now switching to longer groups. Keep K as dah-di-dah and M as dah-dah."]
+
+KMK MKM KMM MKK
+
+[Help = "If K and M already sound different, continue to Lesson 2 and add R (di-dah-dit)."]

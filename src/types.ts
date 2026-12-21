@@ -11,6 +11,37 @@ export interface TokenizeResult {
   skipped: string[];
 }
 
+export interface HelpCue {
+  atToken: number;
+  text: string;
+}
+
+export interface LessonParse {
+  tokens: Token[];
+  skipped: string[];
+  title: string | null;
+  chars: string[];
+  mode: string | null;
+  gapMs: number | null;
+  helpCues: HelpCue[];
+  meta: Record<string, string>;
+}
+
+export interface TutorialInfo {
+  id: string;
+  path: string;
+  lesson: number | null;
+  title: string;
+  chars: string[];
+  source: string;
+}
+
+export interface LoadedTutorial {
+  info: TutorialInfo;
+  text: string;
+  parse: LessonParse;
+}
+
 export interface Settings {
   mediaRoot: string | null;
   speed: string;
@@ -53,4 +84,5 @@ export interface Bootstrap {
   settings: Settings;
   scan: MediaScan;
   baseSymbols: string[];
+  tutorials: TutorialInfo[];
 }

@@ -14,7 +14,7 @@
           <span class="brand-mark">MS</span>
           <div>
             <div class="brand-name">MORSESIGHT</div>
-            <div class="brand-sub">CW OPTICAL TRAINER · PHASE 0</div>
+            <div class="brand-sub">CW OPTICAL TRAINER · PHASE 1</div>
           </div>
         </div>
         <div class="telemetry" id="telemetry">20 WPM · 700 Hz · CW ONLY</div>
@@ -29,17 +29,33 @@
       </header>
 
       <main class="deck">
-        <aside class="panel rack-panel">
-          <div class="panel-head">
-            <span>CHARACTER RACK</span>
-            <span id="rack-count" class="dim">44 KEYS</span>
+        <aside class="left-stack">
+          <section class="panel rack-panel">
+            <div class="panel-head">
+              <span>CHARACTER RACK</span>
+              <span id="rack-count" class="dim">44 KEYS</span>
+            </div>
+            <div class="rack-tools">
+              <button id="rack-all" type="button">ALL</button>
+              <button id="rack-none" type="button">NONE</button>
+              <span class="hint">KEY PLAY · SHIFT ARM · RIGHT HARD</span>
+            </div>
+            <div id="rack" class="rack" role="grid" aria-label="44 character rack"></div>
+          </section>
+
+          <div id="training-dock" class="tool-dock occupied">
+            <section id="training-box" class="tool-box">
+              <header class="tool-grip" id="training-grip">
+                <span class="grip-marks" aria-hidden="true"></span>
+                <span>TRAINING BOX</span>
+                <button id="training-dock-toggle" class="ghost" type="button">FLOAT</button>
+              </header>
+              <div id="training-list" class="training-list" role="list"></div>
+              <p class="syntax-hint">
+                PGN, = optional: [Help = "K is dah-di-dah."] [Title "Koch Lesson 1"]. Never sent.
+              </p>
+            </section>
           </div>
-          <div class="rack-tools">
-            <button id="rack-all" type="button">ALL</button>
-            <button id="rack-none" type="button">NONE</button>
-            <span class="hint">KEY PLAY · SHIFT ARM · RIGHT HARD</span>
-          </div>
-          <div id="rack" class="rack" role="grid" aria-label="44 character rack"></div>
         </aside>
 
         <section class="stage-wrap">
@@ -87,7 +103,7 @@
             <label>GROUPS <input id="group-count" type="number" min="1" max="24" value="5" /></label>
             <label>SIZE <input id="group-size" type="number" min="1" max="12" value="5" /></label>
           </div>
-          <textarea id="queue-input" spellcheck="false" placeholder="Type, paste, drop a .txt, or generate groups. Prosigns: &lt;BT&gt; &lt;AR&gt; &lt;AS&gt; &lt;HH&gt;"></textarea>
+          <textarea id="queue-input" spellcheck="false" placeholder="Type, paste, drop a .txt, or generate groups. Prosigns: &lt;BT&gt; &lt;AR&gt;. Directives: [Help = &quot;...&quot;]"></textarea>
           <div id="queue-view" class="queue-view" aria-live="polite"></div>
           <label class="check">
             <input id="highlight-toggle" type="checkbox" checked />
@@ -95,6 +111,11 @@
           </label>
         </aside>
       </main>
+
+      <section class="help-bar" id="help-bar" aria-live="polite">
+        <span class="k">HELP</span>
+        <span id="help-text">Load a Koch lesson or add [Help = "..."] to a practice file.</span>
+      </section>
 
       <footer class="rail rail-bottom">
         <div class="transport">

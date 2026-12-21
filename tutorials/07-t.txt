@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 7 — Add T"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T"]
+[Mode = "flash"]
+[Gap = "480"]
+[Level = "7"]
+[Help = "Lesson 7 adds T (dah). It is a single dah, shorter than M (dah-dah)."]
+
+TK MT RT AT PT TT
+KTM PAT TUR TAP
+
+[Help = "T is one dah, not the start of M. Lesson 8 adds L (di-dah-di-dit)."]

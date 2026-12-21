@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 12 — End of message AR"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S, U, A, P, T, L, O, W, BT, AR"]
+[Mode = "cw"]
+[Gap = "450"]
+[Level = "12"]
+[Help = "AR is end of message (di-dah-di-dah-dit), sent as one character. Write it as <AR>."]
+
+KM RST <AR>
+WOK LAW <BT> PRO <AR>
+
+[Help = "AR closes the transmission. Use CW-only mode when you want the sound without the spoken letter."]

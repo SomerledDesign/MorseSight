@@ -1,0 +1,12 @@
+[Title = "Koch Lesson 3 — Add S"]
+[Author = "MorseSight"]
+[Chars = "K, M, R, S"]
+[Mode = "flash"]
+[Gap = "550"]
+[Level = "3"]
+[Help = "Lesson 3 adds S (di-di-dit). Compare it with R (di-dah-dit)."]
+
+RS SR SK MS SS
+KRS MRS SRK RSM
+
+[Help = "When S and R no longer blur together, open Lesson 4 and add U (di-di-dah)."]
