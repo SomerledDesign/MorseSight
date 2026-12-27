@@ -87,6 +87,8 @@ jobs:
           All 20 WPM base CW clips and Luka flash clips are bundled inside the app, so it runs with no media-folder setup.
 
           Windows: if SmartScreen appears, click More info, then Run anyway.
+
+          macOS: the alpha .dmg is not yet signed and notarized, so Gatekeeper may block MorseSight.app after you drag it into /Applications. Run xattr -cr /Applications/MorseSight.app in Terminal. If macOS shows the unverified-developer prompt, open System Settings -> Privacy & Security and click Open Anyway.
           EOF
           )"
           args=(--title "MorseSight $RELEASE_TAG" --notes "$notes")

@@ -35,7 +35,7 @@ R M T I U O M A I M O I T K T
 
 ## Download
 
-Installers for Windows and macOS are on the [Releases page](https://github.com/SomerledDesign/MorseSight/releases). MorseSight is still alpha software, so expect rough edges and changes between versions. On Windows, if SmartScreen appears, click **More info**, then **Run anyway**.
+Installers for Windows and macOS are on the [Releases page](https://github.com/SomerledDesign/MorseSight/releases). MorseSight is still alpha software, so expect rough edges and changes between versions. On Windows, if SmartScreen appears, click **More info**, then **Run anyway**. On macOS, the alpha `.dmg` is not yet signed and notarized with Apple, so Gatekeeper may block `MorseSight.app` after you drag it into `/Applications` and say the app is damaged or cannot be verified. Run `xattr -cr /Applications/MorseSight.app` in Terminal to clear the quarantine flag. If macOS shows the unverified-developer prompt instead, open **System Settings -> Privacy & Security** and click **Open Anyway**.
 
 ## Build from source
 
