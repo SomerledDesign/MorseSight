@@ -2,6 +2,8 @@
 
 MorseSight is a desktop Morse code (CW) trainer built with Tauri. It teaches the Koch method at 20 WPM, pairing each character on screen with its sound so you learn Morse by rhythm. Characters are always described with spoken syllables such as `dah-di-dah`, never as written dots and dashes.
 
+More from Somerled Design, including electronics kits, at [shop.somerled.design](https://shop.somerled.design).
+
 ![MorseSight](docs/morsesight-screenshot.png)
 
 *Lesson 11 paused on I, the new letter. I shows on the Big Screen, is highlighted in the Queue Window, and is lit with the amber spotlight ring on the Character Rack while it plays with the Luka flash voice.*
